@@ -28,6 +28,8 @@ abstract interface class LocationService {
 class DeviceLocationService implements LocationService {
   const DeviceLocationService();
 
+  static const positionTimeLimit = Duration(seconds: 15);
+
   @override
   Future<LocationPoint> currentLocation() async {
     try {
@@ -48,7 +50,9 @@ class DeviceLocationService implements LocationService {
         throw const LocationException(LocationFailure.permissionDeniedForever);
       }
 
-      final position = await Geolocator.getCurrentPosition();
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(timeLimit: positionTimeLimit),
+      );
       return LocationPoint(
         latitude: position.latitude,
         longitude: position.longitude,
