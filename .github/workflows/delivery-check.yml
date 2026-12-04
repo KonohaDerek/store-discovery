@@ -104,7 +104,7 @@ jobs:
           nohup xcrun simctl spawn "$SIMULATOR_UDID" log stream --style compact \
             --predicate 'process == "Runner"' > "$RUNNER_TEMP/ios-diagnostics/runner-stream.log" 2>&1 &
       # One step per file, so a hang names the file that hung. The script
-      # retries a hung attempt once.
+      # retries once only when flutter test hangs before any test starts.
       - name: Run the store map test on the simulator
         timeout-minutes: 25
         run: ../scripts/ios-integration-test.sh integration_test/store_map_test.dart "$SIMULATOR_UDID"
