@@ -98,6 +98,22 @@ jobs:
           echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
       - name: Run integration tests on the simulator
         run: flutter test integration_test -d "$SIMULATOR_UDID"
+      - name: Collect simulator crash reports and app log
+        if: failure()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ios-diagnostics"
+          find ~/Library/Logs/DiagnosticReports -name 'Runner*' -exec cp {} "$RUNNER_TEMP/ios-diagnostics/" \; || true
+          xcrun simctl spawn "$SIMULATOR_UDID" log show --last 15m --style compact \
+            --predicate 'process == "Runner"' > "$RUNNER_TEMP/ios-diagnostics/runner.log" || true
+          ls -la "$RUNNER_TEMP/ios-diagnostics"
+          head -c 20000 "$RUNNER_TEMP"/ios-diagnostics/Runner*.ips 2>/dev/null || echo "No Runner crash report"
+          grep -iE 'GMS|Maps|terminat|exception|crash' "$RUNNER_TEMP/ios-diagnostics/runner.log" | tail -100 || true
+      - name: Upload simulator diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-diagnostics
+          path: ${{ runner.temp }}/ios-diagnostics
 
   mobile-emulator:
     name: Mobile launch test on an Android emulator
