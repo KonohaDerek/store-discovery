@@ -8,8 +8,10 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    GMSServices.provideAPIKey(
-      Bundle.main.object(forInfoDictionaryKey: "GMSApiKey") as? String ?? "")
+    // The SDK throws on an empty key when a map opens. A placeholder fails
+    // authorization instead, so the map shows no tiles, as on Android.
+    let mapsKey = Bundle.main.object(forInfoDictionaryKey: "GMSApiKey") as? String ?? ""
+    GMSServices.provideAPIKey(mapsKey.isEmpty ? "maps-api-key-not-set" : mapsKey)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
