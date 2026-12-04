@@ -98,6 +98,15 @@ jobs:
           echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
       - name: Run integration tests on the simulator
         run: flutter test integration_test -d "$SIMULATOR_UDID"
+      - name: Show app crash reports and Maps SDK log
+        if: failure()
+        run: |
+          find ~/Library/Logs/DiagnosticReports -maxdepth 1 -newermt "-30 minutes" -print
+          for f in ~/Library/Logs/DiagnosticReports/Runner*; do
+            [ -e "$f" ] && head -c 6000 "$f"
+          done
+          xcrun simctl spawn "$SIMULATOR_UDID" log show --last 15m --style compact \
+            --predicate 'process == "Runner"' | grep -i -E 'GMS|Google Maps|API ?key|exception|terminat' | tail -60
       - name: Collect simulator crash reports and app log
         if: failure()
         run: |
