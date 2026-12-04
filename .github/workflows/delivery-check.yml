@@ -49,13 +49,6 @@ jobs:
           flutter-version: 3.47.6
           channel: stable
           cache: true
-      - name: Generate Android runner
-        run: |
-          flutter create \
-            --platforms=android \
-            --project-name=store_discovery \
-            --org=tw.konoha \
-            --no-pub .
       - name: Get dependencies
         run: flutter pub get
       - name: Check formatting
@@ -65,11 +58,37 @@ jobs:
       - name: Test
         run: flutter test
       - name: Build debug APK
+        env:
+          MAPS_API_KEY: ci-runner-check
         run: flutter build apk --debug --no-pub
+      - name: Check runner registrations
+        env:
+          MAPS_API_KEY: ci-runner-check
+        run: bash ../scripts/mobile-runner-check.sh
+
+  mobile-ios:
+    name: Mobile iOS simulator build
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.6
+          channel: stable
+          cache: true
+      - name: Get dependencies
+        run: flutter pub get
+      - name: Build iOS app for the simulator
+        run: flutter build ios --simulator --no-codesign --no-pub
 
   gate:
     name: CI gate
-    needs: [backend, mobile]
+    needs: [backend, mobile, mobile-ios]
     if: always()
     runs-on: ubuntu-latest
     steps:
