@@ -6,9 +6,10 @@ The repository delivers two independently verifiable artifacts:
 - a backend container published to GHCR and identified by an immutable digest.
 
 The source PR check is `.github/workflows/delivery-check.yml`. It runs the
-backend build/tests and the Flutter analyze/tests/debug APK build. It generates
-the Android runner inside the CI workspace, so Android SDK files do not need to
-be committed to the repository or installed on the Mac host.
+backend build/tests and the Flutter format check, analyze, tests, and debug APK
+build. It generates the Android runner inside the CI workspace, so Android SDK
+files do not need to be committed to the repository or installed on the Mac
+host.
 
 ## Required checks
 
@@ -22,7 +23,8 @@ be committed to the repository or installed on the Mac host.
 
 Only `CI gate` is required. It runs with `if: always()`, so a failed,
 cancelled, or skipped job turns it red instead of leaving it skipped. Jobs can
-be renamed or added behind it without changing branch protection.
+be renamed or added behind it without changing branch protection, but a new job
+must also be listed in the gate's `needs`, or the gate ignores its result.
 
 Branch protection is a repository setting, so the owner enables it once. With
 the GitHub CLI:
@@ -41,6 +43,9 @@ gh api -X PUT repos/KonohaDerek/store-discovery/branches/main/protection \
 }
 JSON
 ```
+
+This `PUT` replaces the whole protection rule for `main`. If `main` is already
+protected, read the current rule first and carry its settings into the request.
 
 `app_id` 15368 is GitHub Actions, so only a check from Actions satisfies the
 rule. In the UI, go to Settings → Branches, add a protection rule for `main`,
