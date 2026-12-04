@@ -729,4 +729,3 @@ String locationErrorMessage(LocationException error, AppLocalizations l10n) =>
         l10n.locationPermissionDisabled,
       LocationFailure.unknown => l10n.unableReadLocation,
     };
-const  int   unformattedProbe=1;
