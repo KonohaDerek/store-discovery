@@ -67,9 +67,11 @@ shows no tiles.
   `Secrets.xcconfig`.
 - CI: `publish-delivery.yml` passes the repository secret
   `STORE_DISCOVERY_MAPS_API_KEY` to the published debug APK build. The secret
-  may be empty. That APK is signed with the CI runner's throwaway debug key,
-  so a key restricted by signing SHA-1 will not match until release signing
-  exists.
+  may be empty. The key is compiled into the APK on the GitHub Release, so it
+  is public client config that anyone can extract. Restrict it to the Maps SDK
+  for Android and cap its quota. That APK is signed with the CI runner's
+  throwaway debug key, so a key restricted by signing SHA-1 will not match
+  until release signing exists.
 
 ## Build in the DevContainer
 
