@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:store_discovery/location/location_service.dart';
@@ -16,6 +18,7 @@ class FakeGeolocatorPlatform extends GeolocatorPlatform {
   Object? positionError;
   int requestCalls = 0;
   int positionCalls = 0;
+  LocationSettings? lastSettings;
 
   @override
   Future<bool> isLocationServiceEnabled() async => serviceEnabled;
@@ -34,6 +37,7 @@ class FakeGeolocatorPlatform extends GeolocatorPlatform {
     LocationSettings? locationSettings,
   }) async {
     positionCalls++;
+    lastSettings = locationSettings;
     final error = positionError;
     if (error != null) throw error;
     return Position(
@@ -132,6 +136,23 @@ void main() {
 
   test('reports a platform error as unknown', () async {
     useFake(FakeGeolocatorPlatform(positionError: Exception('platform')));
+
+    await expectLater(
+      service.currentLocation(),
+      throwsFailure(LocationFailure.unknown),
+    );
+  });
+
+  test('limits the position read to 15 seconds', () async {
+    final fake = useFake(FakeGeolocatorPlatform());
+
+    await service.currentLocation();
+
+    expect(fake.lastSettings?.timeLimit, const Duration(seconds: 15));
+  });
+
+  test('reports a timed-out position read as unknown', () async {
+    useFake(FakeGeolocatorPlatform(positionError: TimeoutException(null)));
 
     await expectLater(
       service.currentLocation(),

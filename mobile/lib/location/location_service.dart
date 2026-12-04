@@ -48,7 +48,11 @@ class DeviceLocationService implements LocationService {
         throw const LocationException(LocationFailure.permissionDeniedForever);
       }
 
-      final position = await Geolocator.getCurrentPosition();
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
       return LocationPoint(
         latitude: position.latitude,
         longitude: position.longitude,
