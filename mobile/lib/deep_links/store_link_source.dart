@@ -8,7 +8,7 @@ abstract interface class StoreLinkSource {
 
 class AppLinksStoreLinkSource implements StoreLinkSource {
   AppLinksStoreLinkSource({AppLinks? appLinks})
-      : _appLinks = appLinks ?? AppLinks();
+    : _appLinks = appLinks ?? AppLinks();
 
   final AppLinks _appLinks;
 

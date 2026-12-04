@@ -8,7 +8,7 @@ abstract interface class NavigationService {
 
 class PlatformNavigationService implements NavigationService {
   PlatformNavigationService({NavigationLauncher? launcher})
-      : _launcher = launcher ?? _launchExternally;
+    : _launcher = launcher ?? _launchExternally;
 
   final NavigationLauncher _launcher;
 

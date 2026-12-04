@@ -24,11 +24,11 @@ class FakeStoreApiClient extends DiscoveryApiClient {
 
   @override
   Future<StoreDetail> getStore(String storeId) async => const StoreDetail(
-        name: 'North Gate Coffee',
-        address: 'Taipei',
-        businessHours: ['09:00–18:00'],
-        openState: 'open',
-      );
+    name: 'North Gate Coffee',
+    address: 'Taipei',
+    businessHours: ['09:00–18:00'],
+    openState: 'open',
+  );
 }
 
 class RecordingShareService implements StoreShareService {
@@ -63,14 +63,14 @@ void main() {
     expect(shareService.storeId, 'sample-cafe-1');
   });
 
-  testWidgets('shows an error for an invalid initial deep link', (tester) async {
+  testWidgets('shows an error for an invalid initial deep link', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       StoreDiscoveryApp(
         locale: const Locale('en'),
         apiClient: FakeStoreApiClient(),
-        linkSource: FakeStoreLinkSource(
-          Uri.parse('https://example.com/store'),
-        ),
+        linkSource: FakeStoreLinkSource(Uri.parse('https://example.com/store')),
       ),
     );
     await tester.pumpAndSettle();

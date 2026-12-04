@@ -56,9 +56,7 @@ void main() {
   });
 
   test('keeps missing store detail fields explicit for the UI', () {
-    final detail = StoreDetail.fromJson({
-      'name': 'Unknown Store',
-    });
+    final detail = StoreDetail.fromJson({'name': 'Unknown Store'});
 
     expect(detail.address, isNull);
     expect(detail.businessHours, isEmpty);

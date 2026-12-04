@@ -41,7 +41,8 @@ class DiscoveryApiClient {
   }
 
   Future<StoreDetail> getStore(String storeId) async {
-    final path = '${baseUri.path.replaceFirst(RegExp(r'/$'), '')}/stores/'
+    final path =
+        '${baseUri.path.replaceFirst(RegExp(r'/$'), '')}/stores/'
         '${Uri.encodeComponent(storeId)}';
     final json = await _getJson(
       baseUri.replace(path: path),
@@ -180,8 +181,8 @@ class StoreDetail {
     return StoreDetail(
       name: json['name'] as String,
       address: json['fullAddress'] as String?,
-      businessHours:
-          (json['businessHours'] as List<dynamic>? ?? const []).cast<String>(),
+      businessHours: (json['businessHours'] as List<dynamic>? ?? const [])
+          .cast<String>(),
       openState: json['openState'] as String? ?? 'unknown',
       location: _coordinatesFromJson(json['location']),
       phone: json['phone'] as String?,

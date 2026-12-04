@@ -10,11 +10,7 @@ class StoreDeepLink {
       throw ArgumentError.value(storeId, 'storeId', 'must not be empty');
     }
 
-    return Uri(
-      scheme: scheme,
-      host: host,
-      pathSegments: [normalizedId],
-    );
+    return Uri(scheme: scheme, host: host, pathSegments: [normalizedId]);
   }
 
   static String? storeIdFrom(Uri uri) {
