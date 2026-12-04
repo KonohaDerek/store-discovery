@@ -88,9 +88,11 @@ git push origin v0.1.0
 4. creates a GitHub Release containing the APK, its SHA-256 file, and a delivery
    manifest containing the GHCR digest.
 
-Set the repository secret `STORE_DISCOVERY_MAPS_API_KEY` to a restricted
-Android key when the APK should show map tiles. If it is empty, the map area
-stays blank.
+Set the repository secret `STORE_DISCOVERY_MAPS_API_KEY` to an Android key
+when the APK should show map tiles. If it is empty, the map area stays blank.
+The APK is signed with the CI runner's throwaway debug key, whose SHA-1
+changes every run, so restrict the key by API and quota, not by signing
+certificate, until release signing exists.
 
 Set the repository variable `STORE_DISCOVERY_API_BASE_URL` before tagging when
 the APK should target a deployed API. If it is empty, the APK still verifies

@@ -9,7 +9,11 @@ void main() {
     app.main();
     await tester.pumpAndSettle();
 
-    expect(find.text('Store Discovery'), findsOneWidget);
-    expect(find.text('Search'), findsOneWidget);
+    // main() follows the device locale: English, or zh-TW.
+    expect(
+      find.textContaining(RegExp(r'^(Store Discovery|店家探索)$')),
+      findsOneWidget,
+    );
+    expect(find.textContaining(RegExp(r'^(Search|搜尋)$')), findsOneWidget);
   });
 }

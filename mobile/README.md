@@ -59,12 +59,17 @@ shows no tiles.
   MAPS_API_KEY=<restricted-android-key> flutter build apk --debug
   ```
 
+  `docker compose run` does not forward host variables. Pass the key with
+  `docker compose run --rm -e MAPS_API_KEY workspace ...`.
+
 - iOS: copy `ios/Flutter/Secrets.xcconfig.example` to
   `ios/Flutter/Secrets.xcconfig` and set `MAPS_API_KEY`. Git ignores
   `Secrets.xcconfig`.
 - CI: `publish-delivery.yml` passes the repository secret
-  `STORE_DISCOVERY_MAPS_API_KEY` to the release APK build. The secret may be
-  empty.
+  `STORE_DISCOVERY_MAPS_API_KEY` to the published debug APK build. The secret
+  may be empty. That APK is signed with the CI runner's throwaway debug key,
+  so a key restricted by signing SHA-1 will not match until release signing
+  exists.
 
 ## Build in the DevContainer
 
@@ -77,7 +82,8 @@ docker compose run --rm workspace bash -lc 'cd /workspace/mobile && flutter buil
 docker compose run --rm workspace bash -lc /workspace/scripts/mobile-runner-check.sh
 ```
 
-Named volumes keep the pub cache and the Gradle caches between containers. A
+Named volumes keep the pub cache, the Gradle caches and wrapper, and the
+debug keystore in `~/.android` between containers. A
 cold debug APK build took about 5m36s on an Apple Silicon Mac. A rebuild with
 warm caches took about 1m12s. Under Rosetta, the Dart VM sometimes aborts with
 `Unexpected EINTR`. Run the same command again.

@@ -29,7 +29,7 @@ fail() {
 [[ -f "$plist" ]] || fail "Info.plist not found at $plist"
 [[ -n "${ANDROID_HOME:-}" ]] || fail "ANDROID_HOME is not set"
 
-aapt2="$(find "$ANDROID_HOME/build-tools" -mindepth 2 -maxdepth 2 -name aapt2 -type f 2>/dev/null | sort -V | tail -n 1)"
+aapt2="$(find "$ANDROID_HOME/build-tools" -mindepth 2 -maxdepth 2 -name aapt2 -type f 2>/dev/null | sort -V | tail -n 1 || true)"
 [[ -n "$aapt2" ]] || fail "no aapt2 under $ANDROID_HOME/build-tools"
 
 manifest="$("$aapt2" dump xmltree --file AndroidManifest.xml "$apk")" ||
@@ -48,7 +48,7 @@ errors = []
 #   E: activity (line=6)
 #     A: http://schemas.android.com/apk/res/android:name(0x01010003)="..." (Raw: "...")
 element = re.compile(r"^( *)E: (\S+)")
-attribute = re.compile(r"^( *)A: (?:\S*:)?([\w]+)(?:\(0x[0-9a-f]+\))?=(.*)$")
+attribute = re.compile(r"^( *)A: (?:\S*:)?(\w+)(?:\(0x[0-9a-f]+\))?=(.*)$")
 
 
 def attribute_value(raw):
