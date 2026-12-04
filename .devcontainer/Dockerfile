@@ -44,6 +44,13 @@ RUN curl -fsSL -o /tmp/flutter.tar.xz \
     && sdkmanager --install "platform-tools" ${ANDROID_PLATFORMS} "build-tools;${ANDROID_BUILD_TOOLS}" "ndk;${ANDROID_NDK}" "cmake;${ANDROID_CMAKE}" \
     && chown -R vscode:vscode "${FLUTTER_HOME}" "${ANDROID_HOME}"
 
+# scripts/mobile-runner-check.sh parses the APK manifest and Info.plist with
+# python3. A separate layer so adding it does not refetch the SDKs above.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3 \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
 # Run as vscode, also under `docker compose run`, so files written into the
 # bind-mounted repo are not owned by root.
 USER vscode
