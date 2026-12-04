@@ -6,4 +6,12 @@ services:
     platform: linux/amd64
     volumes:
       - .:/workspace:cached
+      # mobile/.dart_tool points into the pub cache, so it must outlive
+      # each `docker compose run --rm` container.
+      - pub-cache:/home/vscode/.pub-cache
+      - gradle-caches:/home/vscode/.gradle/caches
     command: sleep infinity
+
+volumes:
+  pub-cache:
+  gradle-caches:
