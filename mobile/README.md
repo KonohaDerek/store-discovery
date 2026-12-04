@@ -50,7 +50,9 @@ receives the store link.
 ## Maps API key
 
 No key is committed. Without a key, both apps build and run, and the map area
-shows no tiles.
+shows no tiles. On iOS, `AppDelegate.swift` passes a placeholder when the key
+is empty, because the Maps SDK throws `GMSServicesException` on an empty key
+when a map opens. CI proves this path with `integration_test/store_map_test.dart`.
 
 - Android: set the `MAPS_API_KEY` environment variable when you build. Gradle
   writes it into the manifest.
@@ -110,27 +112,28 @@ The deterministic discovery smoke test can be run without provider credentials:
 flutter test test/discovery_smoke_test.dart
 ```
 
-The launch test starts the real app through `main()`. It needs a running
-emulator or a connected device, so it does not run in the DevContainer:
+The integration tests start the real app on a device. `app_launch_test.dart`
+runs `main()`, and `store_map_test.dart` shows a store map. They need a running
+emulator or a connected device, so they do not run in the DevContainer:
 
 ```bash
-flutter test integration_test/app_launch_test.dart
+flutter test integration_test
 ```
 
-CI runs it in the `mobile-emulator` job on an API 34 Android emulator. The
+CI runs them in the `mobile-emulator` job on an API 34 Android emulator. The
 same job checks that `store-discovery://store/sample-1` resolves to the app.
 The `mobile-ios` job compiles the iOS app for the simulator with
-`flutter build ios --simulator --no-codesign`.
+`flutter build ios --simulator --no-codesign`, boots an iPhone simulator, and
+runs every integration test on it. `store_map_test.dart` shows a store map
+with no Maps key on both platforms and fails if the app crashes.
 
 ## Checks that need a device
 
 CI does not cover these. Run them on a simulator, emulator, or device before a
 release:
 
-- iOS simulator: `flutter run` launches the app. A store detail page with
-  coordinates and no Maps key does not crash.
-  `xcrun simctl openurl booted store-discovery://store/<id>` opens the detail
-  page.
+- iOS simulator: `xcrun simctl openurl booted store-discovery://store/<id>`
+  opens the detail page.
 - Android: the store link opens the detail page on cold start and on warm
   start.
   `adb shell am start -a android.intent.action.VIEW -d store-discovery://store/<id>`

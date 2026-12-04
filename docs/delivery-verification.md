@@ -9,8 +9,8 @@ The source PR check is `.github/workflows/delivery-check.yml`. It runs the
 backend build/tests and the Flutter format check, analyze, tests, and debug APK
 build. It builds the Android runner committed in `mobile/android/` and runs
 `scripts/mobile-runner-check.sh` against the APK. Two more jobs compile the
-iOS app for the simulator and run the launch test on an Android emulator. No
-SDK needs to be installed on the Mac host.
+iOS app and run the integration tests on an iPhone simulator and an Android
+emulator. No SDK needs to be installed on the Mac host.
 
 ## Required checks
 
@@ -20,8 +20,8 @@ SDK needs to be installed on the Mac host.
 | --- | --- | --- |
 | `Backend build and test` | .NET restore, build, and tests | No |
 | `Mobile analyze, test, and debug APK build` | format check, analyze, tests, debug APK, runner registration check | No |
-| `Mobile iOS simulator build` | `flutter build ios --simulator --no-codesign` on macOS | No |
-| `Mobile launch test on an Android emulator` | store link resolution and `integration_test/app_launch_test.dart` on API 34 | No |
+| `Mobile iOS simulator build` | `flutter build ios --simulator --no-codesign` and the integration tests on an iPhone simulator, on macOS | No |
+| `Mobile launch test on an Android emulator` | store link resolution and the integration tests on API 34 | No |
 | `CI gate` | fails unless every job above succeeded | Yes |
 
 Only `CI gate` is required. It runs with `if: always()`, so a failed,
