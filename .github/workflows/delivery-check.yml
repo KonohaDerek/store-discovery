@@ -87,6 +87,17 @@ jobs:
         run: flutter pub get
       - name: Build iOS app for the simulator
         run: flutter build ios --simulator --no-codesign --no-pub
+      # No Secrets.xcconfig exists in CI, so the app runs with an empty Maps
+      # key. store_map_test.dart proves the map survives that.
+      - name: Boot an iPhone simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid"
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+      - name: Run integration tests on the simulator
+        run: flutter test integration_test -d "$SIMULATOR_UDID"
 
   mobile-emulator:
     name: Mobile launch test on an Android emulator
@@ -126,7 +137,7 @@ jobs:
           script: |
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
             adb shell cmd package resolve-activity -a android.intent.action.VIEW -d store-discovery://store/sample-1 | grep -q tw.konoha.store_discovery
-            flutter test integration_test/app_launch_test.dart
+            flutter test integration_test
 
   gate:
     name: CI gate
