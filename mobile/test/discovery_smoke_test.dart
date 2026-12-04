@@ -7,7 +7,7 @@ import 'package:store_discovery/navigation/navigation_service.dart';
 
 class FixtureDiscoveryClient extends DiscoveryApiClient {
   FixtureDiscoveryClient({this.failDiscovery = false})
-      : super(baseUri: Uri.parse('http://fixture'));
+    : super(baseUri: Uri.parse('http://fixture'));
 
   final bool failDiscovery;
   var searchCalls = 0;
@@ -85,10 +85,7 @@ class FixtureNavigationService implements NavigationService {
   }
 }
 
-Future<void> searchWithManualArea(
-  WidgetTester tester,
-  String query,
-) async {
+Future<void> searchWithManualArea(WidgetTester tester, String query) async {
   await tester.enterText(find.byType(TextField).first, query);
   await tester.enterText(find.byType(TextField).last, 'Taipei');
   await tester.tap(find.text('Search'));
@@ -256,7 +253,9 @@ void main() {
     expect(find.byTooltip('Add to favorites'), findsOneWidget);
   });
 
-  testWidgets('passes open-now and radius filters to discovery', (tester) async {
+  testWidgets('passes open-now and radius filters to discovery', (
+    tester,
+  ) async {
     final client = FixtureDiscoveryClient();
     await tester.pumpWidget(
       StoreDiscoveryApp(

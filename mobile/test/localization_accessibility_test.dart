@@ -6,10 +6,7 @@ import 'package:store_discovery/main.dart';
 
 void main() {
   test('supports Traditional Chinese and English fallback', () {
-    expect(
-      AppLocalizations(const Locale('zh', 'TW')).queryLabel,
-      '想找什麼？',
-    );
+    expect(AppLocalizations(const Locale('zh', 'TW')).queryLabel, '想找什麼？');
     expect(
       AppLocalizations(const Locale('ja')).queryLabel,
       'What are you looking for?',

@@ -44,9 +44,7 @@ class RetryClient extends DiscoveryApiClient {
 
 void main() {
   testWidgets('renders the discovery shell', (tester) async {
-    await tester.pumpWidget(
-      const StoreDiscoveryApp(locale: Locale('en')),
-    );
+    await tester.pumpWidget(const StoreDiscoveryApp(locale: Locale('en')));
 
     expect(find.text('Store Discovery'), findsOneWidget);
     expect(find.text('Find a useful store nearby.'), findsOneWidget);

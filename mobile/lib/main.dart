@@ -24,24 +24,23 @@ class RecentSearch {
   final String category;
   final String area;
 
-  String get label => [query, category, area]
-      .where((value) => value.isNotEmpty)
-      .join(' · ');
+  String get label =>
+      [query, category, area].where((value) => value.isNotEmpty).join(' · ');
 
   bool matches(String otherQuery, String otherCategory, String otherArea) =>
-      query == otherQuery &&
-      category == otherCategory &&
-      area == otherArea;
+      query == otherQuery && category == otherCategory && area == otherArea;
 }
 
 void main() {
   final config = AppConfig.fromEnvironment();
-  runApp(StoreDiscoveryApp(
-    apiClient: config.isConfigured
-        ? DiscoveryApiClient(baseUri: config.apiUri)
-        : null,
-    locationService: const DeviceLocationService(),
-  ));
+  runApp(
+    StoreDiscoveryApp(
+      apiClient: config.isConfigured
+          ? DiscoveryApiClient(baseUri: config.apiUri)
+          : null,
+      locationService: const DeviceLocationService(),
+    ),
+  );
 }
 
 class StoreDiscoveryApp extends StatefulWidget {
@@ -160,10 +159,9 @@ class _StoreDiscoveryAppState extends State<StoreDiscoveryApp> {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      localeResolutionCallback: (locale, _) =>
-          locale?.languageCode == 'zh'
-              ? const Locale('zh', 'TW')
-              : const Locale('en'),
+      localeResolutionCallback: (locale, _) => locale?.languageCode == 'zh'
+          ? const Locale('zh', 'TW')
+          : const Locale('en'),
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
         useMaterial3: true,
@@ -336,12 +334,7 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
     final favorite = isFavorite(store);
     return Semantics(
       button: true,
-      label: l10n.resultLabel(
-        store.name,
-        categories,
-        distance,
-        openState,
-      ),
+      label: l10n.resultLabel(store.name, categories, distance, openState),
       hint: l10n.openStoreDetails,
       child: Card(
         child: ListTile(
@@ -358,15 +351,15 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
           onTap: widget.apiClient == null
               ? null
               : () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => StoreDetailPage(
-                        apiClient: widget.apiClient!,
-                        storeId: store.storeId,
-                        shareService: widget.shareService,
-                        navigationService: widget.navigationService,
-                      ),
+                  MaterialPageRoute<void>(
+                    builder: (_) => StoreDetailPage(
+                      apiClient: widget.apiClient!,
+                      storeId: store.storeId,
+                      shareService: widget.shareService,
+                      navigationService: widget.navigationService,
                     ),
                   ),
+                ),
         ),
       ),
     );
@@ -494,10 +487,7 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Semantics(
-                  header: true,
-                  child: Text(l10n.recentSearches),
-                ),
+                Semantics(header: true, child: Text(l10n.recentSearches)),
                 TextButton(
                   onPressed: clearRecentSearches,
                   child: Text(l10n.clearRecentSearches),
@@ -515,10 +505,7 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
           ],
           if (favoriteStores.isNotEmpty) ...[
             const SizedBox(height: 24),
-            Semantics(
-              header: true,
-              child: Text(l10n.favorites),
-            ),
+            Semantics(header: true, child: Text(l10n.favorites)),
             ...favoriteStores.map((store) => storeTile(store, l10n)),
           ],
           if (errorMessage != null) ...[
@@ -593,9 +580,10 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
 
   Future<void> openNavigation(String target) async {
     try {
-      final opened = await (widget.navigationService ??
-              PlatformNavigationService())
-          .open(target);
+      final opened =
+          await (widget.navigationService ?? PlatformNavigationService()).open(
+            target,
+          );
       if (!mounted || opened) return;
       showNavigationError();
     } catch (_) {
@@ -658,8 +646,7 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
               : store.businessHours.join('\n');
           final phone = store.phone ?? l10n.unknownValue;
           final website = store.website ?? l10n.unknownValue;
-          final navigationTarget =
-              store.navigationTarget ?? l10n.unknownValue;
+          final navigationTarget = store.navigationTarget ?? l10n.unknownValue;
           final attribution = store.attribution ?? l10n.unknownValue;
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -703,10 +690,7 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
                 label: '${l10n.businessHours}: $businessHours',
                 child: Text(businessHours),
               ),
-              Semantics(
-                label: '${l10n.phone}: $phone',
-                child: Text(phone),
-              ),
+              Semantics(label: '${l10n.phone}: $phone', child: Text(phone)),
               Semantics(
                 label: '${l10n.website}: $website',
                 child: Text(website),
@@ -731,16 +715,14 @@ String discoveryErrorMessage(
   DiscoveryApiException error,
   AppLocalizations l10n,
 ) => switch (error.failure) {
-      DiscoveryFailure.timeout => l10n.discoveryTimedOut,
-      DiscoveryFailure.network => l10n.noNetwork,
-      DiscoveryFailure.unavailable => l10n.discoveryUnavailable,
-      DiscoveryFailure.invalidResponse => l10n.invalidDiscoveryResponse,
-    };
+  DiscoveryFailure.timeout => l10n.discoveryTimedOut,
+  DiscoveryFailure.network => l10n.noNetwork,
+  DiscoveryFailure.unavailable => l10n.discoveryUnavailable,
+  DiscoveryFailure.invalidResponse => l10n.invalidDiscoveryResponse,
+};
 
-String locationErrorMessage(
-  LocationException error,
-  AppLocalizations l10n,
-) => switch (error.failure) {
+String locationErrorMessage(LocationException error, AppLocalizations l10n) =>
+    switch (error.failure) {
       LocationFailure.servicesDisabled => l10n.locationServicesDisabled,
       LocationFailure.permissionDenied => l10n.locationPermissionDenied,
       LocationFailure.permissionDeniedForever =>

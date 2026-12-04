@@ -2,10 +2,10 @@ class AppConfig {
   const AppConfig({required this.apiBaseUrl});
 
   const AppConfig.fromEnvironment()
-      : apiBaseUrl = const String.fromEnvironment(
-          'API_BASE_URL',
-          defaultValue: '',
-        );
+    : apiBaseUrl = const String.fromEnvironment(
+        'API_BASE_URL',
+        defaultValue: '',
+      );
 
   final String apiBaseUrl;
 

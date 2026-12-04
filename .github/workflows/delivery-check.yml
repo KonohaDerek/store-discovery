@@ -58,11 +58,24 @@ jobs:
             --no-pub .
       - name: Get dependencies
         run: flutter pub get
-      - name: Normalize formatting
-        run: dart format .
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
       - name: Analyze
         run: flutter analyze
       - name: Test
         run: flutter test
       - name: Build debug APK
         run: flutter build apk --debug --no-pub
+
+  gate:
+    name: CI gate
+    needs: [backend, mobile]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every job to succeed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' > /dev/null

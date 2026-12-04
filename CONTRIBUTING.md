@@ -14,3 +14,5 @@ Before opening a PR:
 3. verify no secrets are included
 4. update affected specifications/docs
 5. reference the GitHub Issue
+
+The only required check on `main` is `CI gate`. See "Required checks" in `docs/delivery-verification.md`.

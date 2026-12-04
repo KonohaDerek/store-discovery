@@ -11,7 +11,9 @@ void main() {
       },
     );
 
-    final result = await service.open('https://maps.google.com/?q=25.04,121.51');
+    final result = await service.open(
+      'https://maps.google.com/?q=25.04,121.51',
+    );
 
     expect(result, isTrue);
     expect(opened?.host, 'maps.google.com');
