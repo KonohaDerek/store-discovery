@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:store_discovery/api/discovery_api_client.dart';
 import 'package:store_discovery/location/location_service.dart';
 import 'package:store_discovery/main.dart';
 
@@ -16,11 +17,64 @@ class ControlledLocationService implements LocationService {
   }
 }
 
+class RecordingDiscoveryClient extends DiscoveryApiClient {
+  RecordingDiscoveryClient() : super(baseUri: Uri.parse('http://localhost'));
+
+  String? lastArea;
+  double? lastLatitude;
+  double? lastLongitude;
+  int calls = 0;
+
+  @override
+  Future<DiscoveryResponse> discover({
+    required String query,
+    String? category,
+    String? area,
+    double? latitude,
+    double? longitude,
+    int? radiusMeters,
+    bool openNow = false,
+  }) async {
+    calls++;
+    lastArea = area;
+    lastLatitude = latitude;
+    lastLongitude = longitude;
+    return const DiscoveryResponse(
+      items: [
+        StoreSummary(
+          storeId: 'sample-cafe-1',
+          name: 'North Gate Coffee',
+          categories: ['food.cafe'],
+          distanceMeters: 350,
+          addressSummary: 'Taipei',
+          openState: 'open',
+        ),
+      ],
+    );
+  }
+}
+
 const taipeiStation = LocationPoint(latitude: 25.0478, longitude: 121.5170);
 
-Future<void> pumpApp(WidgetTester tester, LocationService? service) {
+Future<void> pumpApp(
+  WidgetTester tester,
+  LocationService? service, {
+  DiscoveryApiClient? apiClient,
+}) {
   return tester.pumpWidget(
-    StoreDiscoveryApp(locale: const Locale('en'), locationService: service),
+    StoreDiscoveryApp(
+      locale: const Locale('en'),
+      locationService: service,
+      apiClient: apiClient,
+    ),
+  );
+}
+
+Future<void> reveal(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    300,
+    scrollable: find.byType(Scrollable).first,
   );
 }
 
@@ -146,5 +200,57 @@ void main() {
       findsOneWidget,
     );
     expect(areaFieldEnabled(tester), isTrue);
+  });
+
+  testWidgets('searches a typed area after location is denied', (tester) async {
+    final service = ControlledLocationService();
+    final client = RecordingDiscoveryClient();
+    await pumpApp(tester, service, apiClient: client);
+
+    await tester.tap(find.text('Use my location'));
+    await tester.pump();
+    service.pending.completeError(
+      const LocationException(LocationFailure.permissionDenied),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'cafe');
+    await tester.enterText(find.widgetWithText(TextField, 'Area'), 'Taipei');
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+    await reveal(tester, find.text('North Gate Coffee'));
+
+    expect(client.lastArea, 'Taipei');
+    expect(client.lastLatitude, isNull);
+    expect(client.lastLongitude, isNull);
+    expect(find.text('North Gate Coffee'), findsOneWidget);
+  });
+
+  testWidgets('a typed area replaces an earlier device location', (
+    tester,
+  ) async {
+    final service = ControlledLocationService();
+    final client = RecordingDiscoveryClient();
+    await pumpApp(tester, service, apiClient: client);
+
+    await tester.tap(find.text('Use my location'));
+    await tester.pump();
+    service.pending.complete(taipeiStation);
+    await tester.pumpAndSettle();
+    expect(find.text('Using device location for search.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'cafe');
+    await tester.enterText(find.widgetWithText(TextField, 'Area'), 'Taipei');
+    await tester.pump();
+
+    expect(find.text('Using device location for search.'), findsNothing);
+
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+
+    expect(client.calls, 1);
+    expect(client.lastArea, 'Taipei');
+    expect(client.lastLatitude, isNull);
+    expect(client.lastLongitude, isNull);
   });
 }

@@ -448,6 +448,13 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
           const SizedBox(height: 12),
           TextField(
             controller: areaController,
+            onChanged: (value) {
+              if (value.trim().isEmpty) return;
+              setState(() {
+                location = null;
+                locationMessage = null;
+              });
+            },
             decoration: InputDecoration(
               labelText: l10n.areaLabel,
               border: const OutlineInputBorder(),
