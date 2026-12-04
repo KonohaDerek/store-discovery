@@ -26,8 +26,11 @@ void main() {
         ),
       ),
     );
-    for (var i = 0; i < 100; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
+    // pump(duration) does not wait in an integration test. The Maps SDK
+    // checks its key on a native callback, so give it real time to run.
+    for (var i = 0; i < 10; i++) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      await tester.pump();
     }
 
     expect(find.byType(GoogleMap), findsOneWidget);
