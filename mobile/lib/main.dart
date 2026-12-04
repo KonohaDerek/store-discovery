@@ -385,10 +385,13 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
       locationMessage = null;
       errorMessage = null;
     });
+    final areaBefore = areaController.text;
 
     try {
       final current = await service.currentLocation();
       if (!mounted) return;
+      // An area typed while locating wins over the late device location.
+      if (areaController.text != areaBefore) return;
       setState(() {
         location = current;
         areaController.clear();
@@ -449,7 +452,10 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
           TextField(
             controller: areaController,
             onChanged: (value) {
-              if (value.trim().isEmpty) return;
+              if (value.trim().isEmpty ||
+                  (location == null && locationMessage == null)) {
+                return;
+              }
               setState(() {
                 location = null;
                 locationMessage = null;

@@ -253,4 +253,28 @@ void main() {
     expect(client.lastLatitude, isNull);
     expect(client.lastLongitude, isNull);
   });
+
+  testWidgets('an area typed while locating survives the late location', (
+    tester,
+  ) async {
+    final service = ControlledLocationService();
+    final client = RecordingDiscoveryClient();
+    await pumpApp(tester, service, apiClient: client);
+
+    await tester.tap(find.text('Use my location'));
+    await tester.pump();
+    await tester.enterText(find.widgetWithText(TextField, 'Area'), 'Taipei');
+    service.pending.complete(taipeiStation);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Taipei'), findsOneWidget);
+    expect(find.text('Using device location for search.'), findsNothing);
+
+    await tester.enterText(find.byType(TextField).first, 'cafe');
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+
+    expect(client.lastArea, 'Taipei');
+    expect(client.lastLatitude, isNull);
+  });
 }
