@@ -21,15 +21,33 @@ segment and is not a provider-specific URL.
   with a user-facing message.
 - The app does not persist incoming links or precise location data.
 
-## Native runner setup
+## Native registration
 
-The repository currently contains Flutter source but no generated iOS or
-Android runner. When the separate runner setup is created, register the custom
-scheme with the `app_links` platform instructions:
+The committed runners register the custom scheme with the `app_links`
+platform instructions:
 
-- Android: add an intent filter for scheme `store-discovery` and host `store`.
-- iOS: add `store-discovery` under `CFBundleURLTypes`.
+- Android: `mobile/android/app/src/main/AndroidManifest.xml` has a `VIEW`
+  intent filter with the `DEFAULT` and `BROWSABLE` categories for scheme
+  `store-discovery` and host `store`.
+- iOS: `mobile/ios/Runner/Info.plist` lists `store-discovery` under
+  `CFBundleURLTypes`, with URL name `tw.konoha.storeDiscovery`.
+- Both runners turn Flutter deep linking off (`flutter_deeplinking_enabled`
+  on Android, `FlutterDeepLinkingEnabled` on iOS), so `app_links` receives the
+  link instead of Flutter's router.
+
+`scripts/mobile-runner-check.sh` fails when any of these registrations is
+missing. The CI job `mobile-emulator` checks that
+`store-discovery://store/sample-1` resolves to `tw.konoha.store_discovery`.
+
+Open a link on a device or simulator to test it end to end:
+
+```bash
+adb shell am start -a android.intent.action.VIEW -d store-discovery://store/<id>
+xcrun simctl openurl booted store-discovery://store/<id>
+```
+
+On Android, test both a cold start and a warm start. CI does not run these
+commands.
 
 Universal HTTPS links are intentionally deferred until a stable public domain
-and its Apple association / Android asset files exist. Device-level iOS and
-Android link tests therefore remain a runner setup acceptance item.
+and its Apple association / Android asset files exist.
