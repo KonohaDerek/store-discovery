@@ -10,8 +10,14 @@ services:
       # each `docker compose run --rm` container.
       - pub-cache:/home/vscode/.pub-cache
       - gradle-caches:/home/vscode/.gradle/caches
+      - gradle-wrapper:/home/vscode/.gradle/wrapper
+      # Keeps debug.keystore, so each debug APK has the same signature and
+      # installs over the previous one.
+      - android-home:/home/vscode/.android
     command: sleep infinity
 
 volumes:
   pub-cache:
   gradle-caches:
+  gradle-wrapper:
+  android-home:

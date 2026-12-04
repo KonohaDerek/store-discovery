@@ -54,10 +54,11 @@ RUN apt-get update \
 # Run as vscode, also under `docker compose run`, so files written into the
 # bind-mounted repo are not owned by root.
 USER vscode
-# docker-compose.yml mounts named volumes on the pub and Gradle caches.
+# docker-compose.yml mounts named volumes on the pub cache, the Gradle caches
+# and wrapper distributions, and ~/.android (the debug signing keystore).
 # Creating them here as vscode makes a fresh volume inherit vscode ownership.
 # Gradle's file watcher fails under amd64 emulation ("Couldn't poll for events").
-RUN mkdir -p ~/.pub-cache ~/.gradle/caches \
+RUN mkdir -p ~/.pub-cache ~/.gradle/caches ~/.gradle/wrapper ~/.android \
     && echo "org.gradle.vfs.watch=false" > ~/.gradle/gradle.properties \
     && git config --global --add safe.directory "${FLUTTER_HOME}" \
     && flutter config --no-analytics \
