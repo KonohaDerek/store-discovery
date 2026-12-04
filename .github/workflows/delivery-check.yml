@@ -71,6 +71,7 @@ jobs:
   mobile-ios:
     name: Mobile iOS simulator build
     runs-on: macos-latest
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: mobile
@@ -96,20 +97,32 @@ jobs:
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid"
           echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
-      - name: Run integration tests on the simulator
-        run: flutter test integration_test -d "$SIMULATOR_UDID"
+      # A hang leaves no crash report, so stream the app log from the start.
+      - name: Start streaming the app log
+        run: |
+          mkdir -p "$RUNNER_TEMP/ios-diagnostics"
+          nohup xcrun simctl spawn "$SIMULATOR_UDID" log stream --style compact \
+            --predicate 'process == "Runner"' > "$RUNNER_TEMP/ios-diagnostics/runner-stream.log" 2>&1 &
+      # One step per file, so a hang names the file that hung.
+      - name: Run the store map test on the simulator
+        timeout-minutes: 15
+        run: flutter test integration_test/store_map_test.dart -d "$SIMULATOR_UDID"
+      - name: Run the launch test on the simulator
+        timeout-minutes: 15
+        run: flutter test integration_test/app_launch_test.dart -d "$SIMULATOR_UDID"
       - name: Collect simulator crash reports and app log
-        if: failure()
+        if: failure() || cancelled()
         run: |
           mkdir -p "$RUNNER_TEMP/ios-diagnostics"
           find ~/Library/Logs/DiagnosticReports -name 'Runner*' -exec cp {} "$RUNNER_TEMP/ios-diagnostics/" \; || true
-          xcrun simctl spawn "$SIMULATOR_UDID" log show --last 15m --style compact \
+          xcrun simctl spawn "$SIMULATOR_UDID" log show --last 30m --style compact \
             --predicate 'process == "Runner"' > "$RUNNER_TEMP/ios-diagnostics/runner.log" || true
+          tail -200 "$RUNNER_TEMP/ios-diagnostics/runner-stream.log" || true
           ls -la "$RUNNER_TEMP/ios-diagnostics"
           head -c 20000 "$RUNNER_TEMP"/ios-diagnostics/Runner*.ips 2>/dev/null || echo "No Runner crash report"
           grep -iE 'GMS|Maps|terminat|exception|crash' "$RUNNER_TEMP/ios-diagnostics/runner.log" | tail -100 || true
       - name: Upload simulator diagnostics
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: ios-diagnostics
