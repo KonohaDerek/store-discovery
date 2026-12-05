@@ -33,7 +33,7 @@ class RecordingDiscoveryClient extends DiscoveryApiClient {
     double? latitude,
     double? longitude,
     int? radiusMeters,
-    bool openNow = false,
+    bool? openNow,
   }) async {
     calls++;
     lastArea = area;

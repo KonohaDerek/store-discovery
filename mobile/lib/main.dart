@@ -237,7 +237,11 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
     final area = areaController.text.trim();
     final parsedRadius = radiusText.isEmpty ? null : int.tryParse(radiusText);
     final radius = parsedRadius == inferred?.radiusMeters ? null : parsedRadius;
-    final sendOpenNow = openNow && inferred?.openNow != true;
+    // Turning off an open-now switch the sentence filled in sends false, so it
+    // overrides the phrase instead of being filled in again.
+    final bool? sendOpenNow = inferred?.openNow == true
+        ? (openNow ? null : false)
+        : (openNow ? true : null);
     if (widget.apiClient == null) {
       setState(() => errorMessage = l10n.searchNotConfigured);
       return;
@@ -289,7 +293,7 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
             ? null
             : DiscoveryConstraints(
                 category: category.isEmpty ? applied.category : null,
-                openNow: sendOpenNow ? null : applied.openNow,
+                openNow: sendOpenNow == null ? applied.openNow : null,
                 radiusMeters: radius == null ? applied.radiusMeters : null,
               );
         if (applied != null) {

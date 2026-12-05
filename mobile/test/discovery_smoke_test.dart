@@ -26,7 +26,7 @@ class FixtureDiscoveryClient extends DiscoveryApiClient {
     double? latitude,
     double? longitude,
     int? radiusMeters,
-    bool openNow = false,
+    bool? openNow,
   }) async {
     searchCalls++;
     lastIntent = query;
@@ -130,7 +130,7 @@ void main() {
 
     expect(client.lastIntent, kidFriendlyOpenCafe);
     expect(client.lastCategory, isNull);
-    expect(client.lastOpenNow, isFalse);
+    expect(client.lastOpenNow, isNull);
     await reveal(tester, find.text('North Gate Coffee'));
     expect(find.text('已套用：咖啡廳 · 目前營業中'), findsOneWidget);
     expect(find.text('無法依「適合帶小孩」篩選，結果未考慮此條件'), findsOneWidget);
@@ -148,6 +148,16 @@ void main() {
 
     expect(client.searchCalls, 2);
     expect(client.lastCategory, isNull);
+    expect(client.lastOpenNow, isNull);
+
+    await tester.ensureVisible(find.byType(Switch));
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('搜尋'));
+    await tester.tap(find.text('搜尋'));
+    await tester.pumpAndSettle();
+
+    expect(client.searchCalls, 3);
     expect(client.lastOpenNow, isFalse);
   });
 
