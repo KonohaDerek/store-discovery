@@ -40,6 +40,7 @@ class FixtureDiscoveryClient extends DiscoveryApiClient {
 
     return DiscoveryResponse(
       interpretation: interpretation,
+      ranking: RankingStrategy.openStateThenDistance,
       items: const [
         StoreSummary(
           storeId: 'sample-cafe-1',
@@ -48,6 +49,7 @@ class FixtureDiscoveryClient extends DiscoveryApiClient {
           distanceMeters: 350,
           addressSummary: '100 Zhongxiao West Road, Taipei',
           openState: 'open',
+          reasons: [CategoryMatchReason('food.cafe')],
         ),
       ],
     );
@@ -135,6 +137,22 @@ void main() {
     expect(find.text('已套用：咖啡廳 · 目前營業中'), findsOneWidget);
     expect(find.text('無法依「適合帶小孩」篩選，結果未考慮此條件'), findsOneWidget);
     expect(find.text('North Gate Coffee'), findsOneWidget);
+    expect(find.text('依營業中優先，再依距離由近到遠排序'), findsOneWidget);
+    expect(find.textContaining('符合：咖啡廳'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('符合：咖啡廳')), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('North Gate Coffee.*符合：咖啡廳')),
+      findsOneWidget,
+    );
+    final tile = find.ancestor(
+      of: find.text('North Gate Coffee'),
+      matching: find.byType(Card),
+    );
+    expect(
+      find.descendant(of: tile, matching: find.textContaining('適合帶小孩')),
+      findsNothing,
+    );
+    expect(find.bySemanticsLabel(RegExp('North Gate.*適合帶小孩')), findsNothing);
 
     await tester.scrollUntilVisible(
       find.widgetWithText(TextField, 'food.cafe'),
@@ -328,6 +346,14 @@ void main() {
 
     await reveal(tester, find.text('Favorites'));
     expect(find.text('Favorites'), findsOneWidget);
+    final favoriteTile = find.ancestor(
+      of: find.byTooltip('Remove from favorites'),
+      matching: find.byType(Card),
+    );
+    expect(
+      find.descendant(of: favoriteTile, matching: find.text('Matches: Cafe')),
+      findsNothing,
+    );
     expect(find.byTooltip('Remove from favorites'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Remove from favorites'));
@@ -360,6 +386,7 @@ void main() {
 
     expect(client.lastOpenNow, isTrue);
     expect(client.lastRadius, 1000);
+    await reveal(tester, find.text('North Gate Coffee'));
     expect(find.text('North Gate Coffee'), findsOneWidget);
   });
 

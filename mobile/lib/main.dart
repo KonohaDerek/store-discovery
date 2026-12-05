@@ -206,6 +206,7 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
   final recentSearches = <RecentSearch>[];
   List<StoreSummary> results = const [];
   DiscoveryInterpretation? interpretation;
+  RankingStrategy? ranking;
   // Controls the last interpretation filled in. While a control still holds
   // that value it is not sent as an explicit filter, so a new sentence can
   // change it.
@@ -270,6 +271,7 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
       errorMessage = null;
       results = const [];
       interpretation = null;
+      ranking = null;
       hasSearched = true;
     });
 
@@ -288,6 +290,7 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
         rememberRecentSearch(query, category, area);
         results = response.items;
         interpretation = response.interpretation;
+        ranking = response.ranking;
         final applied = response.interpretation?.applied;
         prefilled = applied == null
             ? null
@@ -359,23 +362,44 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
     });
   }
 
-  Widget storeTile(StoreSummary store, AppLocalizations l10n) {
+  /// Only current results pass [withReasons]: a favorite's reasons belong to
+  /// the search it was saved from.
+  Widget storeTile(
+    StoreSummary store,
+    AppLocalizations l10n, {
+    bool withReasons = false,
+  }) {
     final categories = store.categories.join(', ');
     final distance = store.distanceMeters == null
         ? l10n.distanceUnknown
         : l10n.meters(store.distanceMeters!);
     final openState = l10n.openState(store.openState);
+    final reasons = withReasons ? l10n.reasonsLine(store.reasons) : '';
     final favorite = isFavorite(store);
     return Semantics(
       button: true,
-      label: l10n.resultLabel(store.name, categories, distance, openState),
+      label: l10n.resultLabel(
+        store.name,
+        categories,
+        distance,
+        openState,
+        reasons,
+      ),
       hint: l10n.openStoreDetails,
       child: Card(
         child: ListTile(
           title: Text(store.name),
-          subtitle: Text(
-            '$categories · $distance\n'
-            '${store.addressSummary}\n$openState',
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$categories · $distance\n'
+                '${store.addressSummary}\n$openState',
+              ),
+              // The tile's label already carries the reasons, so they are
+              // read once.
+              if (reasons.isNotEmpty) ExcludeSemantics(child: Text(reasons)),
+            ],
           ),
           trailing: IconButton(
             icon: Icon(favorite ? Icons.star : Icons.star_border),
@@ -570,7 +594,14 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
               ),
             ),
           ],
-          ...results.map((store) => storeTile(store, l10n)),
+          if (results.isNotEmpty)
+            if (ranking case final ranking?)
+              if (l10n.rankingSummary(ranking) case final line
+                  when line.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text(line),
+              ],
+          ...results.map((store) => storeTile(store, l10n, withReasons: true)),
           if (hasSearched && results.isEmpty && errorMessage == null)
             Padding(
               padding: const EdgeInsets.only(top: 16),
