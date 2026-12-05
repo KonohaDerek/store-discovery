@@ -18,3 +18,4 @@ android/.gradle/
 ios/Pods/
 ios/.symlinks/
 perf/results/
+.trivy/

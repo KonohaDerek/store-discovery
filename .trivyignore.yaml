@@ -1,0 +1,5 @@
+# Accepted vulnerabilities for scripts/trivy-scan.sh. Each entry needs an
+# id, a statement saying why it is accepted, and an expired_at date
+# (yyyy-mm-dd), after which the finding fails the scan again.
+# See docs/supply-chain.md.
+vulnerabilities: []

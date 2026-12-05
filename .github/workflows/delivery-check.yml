@@ -220,9 +220,28 @@ jobs:
           name: perf-results
           path: perf/results/latest.json
 
+  supply-chain:
+    name: Lockfile vulnerability scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      # The vulnerability DB changes daily. A weekly key keeps most runs off
+      # the registry, and trivy-scan.sh still refreshes a stale DB.
+      - name: Compute cache week
+        id: week
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+      - name: Cache Trivy and its vulnerability DB
+        uses: actions/cache@v4
+        with:
+          path: .trivy
+          key: trivy-${{ runner.os }}-${{ steps.week.outputs.week }}
+      - name: Scan NuGet and pub lockfiles
+        run: ./scripts/trivy-scan.sh fs
+
   gate:
     name: CI gate
-    needs: [backend, mobile, mobile-ios, mobile-emulator, devcontainer-api, performance]
+    needs: [backend, mobile, mobile-ios, mobile-emulator, devcontainer-api, performance, supply-chain]
     if: always()
     runs-on: ubuntu-latest
     steps:
