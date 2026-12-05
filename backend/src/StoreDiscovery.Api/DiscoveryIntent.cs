@@ -44,6 +44,8 @@ public interface IDiscoveryIntentParser
 
 public static class DiscoveryIntent
 {
+    public const int MaxLength = 200;
+
     // Explicit query params win; the parse only fills gaps. A parsed radius needs coordinates and the valid range.
     public static (DiscoveryQuery Query, IntentInterpretation Interpretation) Apply(
         DiscoveryQuery query,

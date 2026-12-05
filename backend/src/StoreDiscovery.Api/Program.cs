@@ -42,6 +42,7 @@ builder.Services.AddRateLimiter(options =>
 });
 builder.Services.AddHttpClient<GooglePlacesProvider>();
 builder.Services.AddSingleton<SampleStoreProvider>();
+builder.Services.AddSingleton<IDiscoveryIntentParser, RuleDiscoveryIntentParser>();
 builder.Services.AddSingleton<IStoreProvider>(serviceProvider =>
 {
     var options = serviceProvider
@@ -93,6 +94,7 @@ stores.MapGet(
     async (
         [AsParameters] DiscoveryQuery query,
         IStoreProvider provider,
+        IDiscoveryIntentParser intentParser,
         HttpContext context,
         ILogger<Program> logger,
         CancellationToken cancellationToken) =>
@@ -106,10 +108,24 @@ stores.MapGet(
                 CorrelationId(context))));
         }
 
+        IntentInterpretation? interpretation = null;
+        if (!string.IsNullOrWhiteSpace(query.Intent))
+        {
+            var parsed = await intentParser.ParseAsync(query.Intent.Trim(), cancellationToken);
+            (query, interpretation) = DiscoveryIntent.Apply(query, parsed);
+            if (!interpretation.Applied.HasSubject)
+            {
+                return Results.BadRequest(new ApiErrorResponse(new ApiError(
+                    "UNSUPPORTED_DISCOVERY_INTENT",
+                    "Add a store type or keyword.",
+                    CorrelationId(context))));
+            }
+        }
+
         try
         {
             var items = await provider.DiscoverAsync(query, cancellationToken);
-            return Results.Ok(new DiscoveryResponse(items, null));
+            return Results.Ok(new DiscoveryResponse(items, null, interpretation));
         }
         catch (StoreProviderException exception)
         {
