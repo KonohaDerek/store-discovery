@@ -72,10 +72,7 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains("live"),
 });
-app.MapHealthChecks("/health/ready", new HealthCheckOptions
-{
-    Predicate = check => check.Tags.Contains("ready"),
-});
+app.MapHealthChecks("/health/ready");
 app.MapGet("/api/v1/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet(
     "/api/v1/stores/discover",

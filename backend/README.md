@@ -27,10 +27,10 @@ dotnet test backend/StoreDiscovery.sln --configuration Release
 dotnet run --project backend/src/StoreDiscovery.Api
 ```
 
-The API listens on port 8080 (`ASPNETCORE_HTTP_PORTS` in the DevContainer image
-and the production image). `./scripts/api-smoke.sh` starts it and checks both
-health endpoints. `/health/live` runs only checks tagged `live` and
-`/health/ready` only checks tagged `ready`, so a failing dependency check marks
+In the DevContainer and the production image the API listens on port 8080
+(`ASPNETCORE_HTTP_PORTS`). `./scripts/api-smoke.sh` starts it and checks both
+health endpoints. `/health/live` runs only checks tagged `live`, while
+`/health/ready` runs every registered check, so a failing dependency check marks
 the API unready without failing liveness.
 
 Endpoints:

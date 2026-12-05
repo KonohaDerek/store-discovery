@@ -28,14 +28,17 @@ public sealed class HealthEndpointTests : IClassFixture<WebApplicationFactory<Pr
         Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
     }
 
-    [Fact]
-    public async Task Liveness_stays_healthy_when_a_readiness_check_fails()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("ready")]
+    public async Task Liveness_stays_healthy_when_a_readiness_check_fails(string? tag)
     {
+        string[] tags = tag is null ? [] : [tag];
         using var failingFactory = factory.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
                 services
                     .AddHealthChecks()
-                    .AddCheck("failing", () => HealthCheckResult.Unhealthy(), tags: ["ready"])));
+                    .AddCheck("failing", () => HealthCheckResult.Unhealthy(), tags: tags)));
         using var failingClient = failingFactory.CreateClient();
 
         using var liveResponse = await failingClient.GetAsync("/health/live");
