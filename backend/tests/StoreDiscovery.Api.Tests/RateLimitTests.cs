@@ -25,6 +25,7 @@ public sealed class RateLimitTests : IClassFixture<WebApplicationFactory<Program
 
         Assert.NotNull(lastResponse);
         Assert.Equal(HttpStatusCode.TooManyRequests, lastResponse.StatusCode);
+        Assert.True(lastResponse.Headers.CacheControl!.NoStore);
         Assert.Equal(
             "60",
             lastResponse.Headers.RetryAfter?.Delta?.TotalSeconds.ToString("0"));

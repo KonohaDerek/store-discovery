@@ -19,9 +19,10 @@ A lightweight canonical reference when user-owned data needs to survive provider
 - canonicalStoreId
 - provider
 - providerStoreId
-- lastKnownName
 - lastKnownCoordinates
 - updatedAt
+
+`lastKnownCoordinates` must be deleted or refreshed within 30 days of the Google fetch that produced it. Names and other Places content may not be stored; see "Provider caching policy" in `architecture.md`.
 
 ## Current mobile favorite model
 
