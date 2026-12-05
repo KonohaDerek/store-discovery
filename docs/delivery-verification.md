@@ -18,10 +18,11 @@ emulator. No SDK needs to be installed on the Mac host.
 
 | Check | What it runs | Required |
 | --- | --- | --- |
-| `Backend build and test` | .NET restore, build, and tests | No |
-| `Mobile analyze, test, and debug APK build` | format check, analyze, tests, debug APK, runner registration check | No |
+| `Backend build and test` | locked .NET restore with NuGetAudit, build, tests, and the NuGet license check | No |
+| `Mobile analyze, test, and debug APK build` | pub license check, format check, analyze, tests, debug APK, runner registration check | No |
 | `Mobile iOS simulator build` | `flutter build ios --simulator --no-codesign` and the integration tests on an iPhone simulator, on macOS | No |
 | `Mobile launch test on an Android emulator` | store link resolution and the integration tests on API 34 | No |
+| `Lockfile vulnerability scan` | Trivy on the NuGet and pub lockfiles, see [supply-chain.md](supply-chain.md) | No |
 | `CI gate` | fails unless every job above succeeded | Yes |
 
 Only `CI gate` is required. It runs with `if: always()`, so a failed,
