@@ -6,4 +6,6 @@ services:
     working_dir: /workspace
     volumes:
       - .:/workspace:cached
+    ports:
+      - "${API_HOST_PORT:-8080}:8080"
     command: sleep infinity
