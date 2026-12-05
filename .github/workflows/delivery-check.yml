@@ -226,16 +226,16 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      # The vulnerability DB changes daily. A weekly key keeps most runs off
-      # the registry, and trivy-scan.sh still refreshes a stale DB.
-      - name: Compute cache week
-        id: week
-        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+      # Trivy marks its vulnerability DB stale after about a day, so a daily
+      # key lets later runs that day skip the download.
+      - name: Compute cache date
+        id: date
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - name: Cache Trivy and its vulnerability DB
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .trivy
-          key: trivy-${{ runner.os }}-${{ steps.week.outputs.week }}
+          key: trivy-${{ runner.os }}-${{ steps.date.outputs.date }}
       - name: Scan NuGet and pub lockfiles
         run: ./scripts/trivy-scan.sh fs
 

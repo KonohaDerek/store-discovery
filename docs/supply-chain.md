@@ -62,7 +62,7 @@ Trivy release and checks its sha256. It never uses `trivy-action` or
 `setup-trivy`, whose tags were rewritten to malware in March 2026
 ([GHSA-69fq-xp46-6x23](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)).
 A failed vulnerability DB download fails the scan, so an outage never reads as
-a clean result. CI caches Trivy and its DB by ISO week. To bump Trivy, take
+a clean result. CI caches Trivy and its DB by day. To bump Trivy, take
 the version and sha256 from the release's checksums file.
 
 The image is not scanned on pull requests: base-image advisories appear with
