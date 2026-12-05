@@ -73,12 +73,14 @@ public sealed record StoreSummary(
     string OpenState,
     string AddressSummary,
     StoreLocation Location,
-    string Source);
+    string Source,
+    IReadOnlyList<RankingReason>? Reasons = null);
 
 public sealed record DiscoveryResponse(
     IReadOnlyList<StoreSummary> Items,
     string? NextCursor,
-    IntentInterpretation? Interpretation = null);
+    IntentInterpretation? Interpretation = null,
+    Ranking? Ranking = null);
 
 public sealed record StoreDetail(
     string StoreId,

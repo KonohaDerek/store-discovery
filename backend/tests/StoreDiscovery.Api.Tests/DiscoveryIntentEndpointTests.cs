@@ -36,6 +36,8 @@ public sealed class DiscoveryIntentEndpointTests
             }
             """,
             body["interpretation"]);
+        AssertJson("""[ { "signal": "categoryMatch", "category": "food.cafe" } ]""", body["items"]![0]!["reasons"]);
+        AssertJson("""{ "strategy": "openStateThenDistance" }""", body["ranking"]);
     }
 
     [Fact]
@@ -50,7 +52,7 @@ public sealed class DiscoveryIntentEndpointTests
         var items = body["items"]!.AsArray();
         Assert.NotEmpty(items);
         Assert.All(items, item => Assert.Equal(
-            ["addressSummary", "categories", "distanceMeters", "location", "name", "openState", "source", "storeId"],
+            ["addressSummary", "categories", "distanceMeters", "location", "name", "openState", "reasons", "source", "storeId"],
             item!.AsObject().Select(property => property.Key).Order(StringComparer.Ordinal)));
     }
 

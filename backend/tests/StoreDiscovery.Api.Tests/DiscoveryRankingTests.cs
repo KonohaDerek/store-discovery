@@ -94,7 +94,58 @@ public sealed class DiscoveryRankingTests
         Assert.Equal("open", item["openState"]!.GetValue<string>());
     }
 
+    [Fact]
+    public async Task Category_match_names_the_store_category_in_the_store_casing()
+    {
+        var body = await DiscoverBody("category=FOOD.CAFE&area=Taipei");
+
+        AssertJson("""{ "strategy": "openStateThenDistance" }""", body["ranking"]);
+        AssertJson(
+            """[ { "signal": "categoryMatch", "category": "food.cafe" } ]""",
+            Assert.Single(body["items"]!.AsArray())!["reasons"]);
+    }
+
+    [Fact]
+    public async Task Keyword_reason_is_given_only_when_the_name_contains_the_keyword()
+    {
+        var items = await Discover(
+            "q=coffee&area=Taipei",
+            new FixedStoreProvider(
+                Store("tea-1", "open", 100, "Tea House"),
+                Store("coffee-1", "open", 200, "Corner COFFEE Bar")));
+
+        AssertJson("[]", items[0]["reasons"]);
+        AssertJson("""[ { "signal": "keywordInName", "keyword": "coffee" } ]""", items[1]["reasons"]);
+    }
+
+    [Fact]
+    public async Task Requested_category_missing_from_the_store_gives_no_reason()
+    {
+        var items = await Discover(
+            "category=food.cafe&area=Taipei",
+            new FixedStoreProvider(Store("restaurant-1", "open", 100, categories: ["food.restaurant"])));
+
+        AssertJson("[]", Assert.Single(items)["reasons"]);
+    }
+
+    [Fact]
+    public async Task Store_detail_has_no_reasons()
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var client = factory.CreateClient();
+
+        var body = JsonNode.Parse(await client.GetStringAsync("/api/v1/stores/sample-cafe-1"))!;
+
+        Assert.False(body.AsObject().ContainsKey("reasons"));
+    }
+
     private static async Task<IReadOnlyList<JsonNode>> Discover(string queryString, IStoreProvider? provider = null)
+    {
+        var body = await DiscoverBody(queryString, provider);
+        return body["items"]!.AsArray().Select(item => item!).ToArray();
+    }
+
+    private static async Task<JsonNode> DiscoverBody(string queryString, IStoreProvider? provider = null)
     {
         using var factory = provider is null
             ? new WebApplicationFactory<Program>()
@@ -106,12 +157,29 @@ public sealed class DiscoveryRankingTests
                 }));
         using var client = factory.CreateClient();
 
-        var body = JsonNode.Parse(await client.GetStringAsync($"/api/v1/stores/discover?{queryString}"))!;
-        return body["items"]!.AsArray().Select(item => item!).ToArray();
+        return JsonNode.Parse(await client.GetStringAsync($"/api/v1/stores/discover?{queryString}"))!;
     }
 
-    private static StoreSummary Store(string storeId, string openState, int? distanceMeters, string? name = null) =>
-        new(storeId, name ?? storeId, ["food.cafe"], distanceMeters, openState, "Address", new(25.0, 121.5), "test");
+    private static void AssertJson(string expected, JsonNode? actual) =>
+        Assert.True(
+            JsonNode.DeepEquals(JsonNode.Parse(expected), actual),
+            $"Expected {expected} but got {actual?.ToJsonString()}");
+
+    private static StoreSummary Store(
+        string storeId,
+        string openState,
+        int? distanceMeters,
+        string? name = null,
+        string[]? categories = null) =>
+        new(
+            storeId,
+            name ?? storeId,
+            categories ?? ["food.cafe"],
+            distanceMeters,
+            openState,
+            "Address",
+            new(25.0, 121.5),
+            "test");
 }
 
 internal sealed class FixedStoreProvider(params StoreSummary[] stores) : IStoreProvider
