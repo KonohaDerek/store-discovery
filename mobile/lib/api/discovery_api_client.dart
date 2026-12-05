@@ -9,6 +9,7 @@ class DiscoveryApiClient {
 
   final Uri baseUri;
 
+  /// Sends [query], the search-box text, as the backend `intent`.
   Future<DiscoveryResponse> discover({
     required String query,
     String? category,
@@ -18,7 +19,8 @@ class DiscoveryApiClient {
     int? radiusMeters,
     bool openNow = false,
   }) async {
-    final parameters = <String, String>{'q': query};
+    final parameters = <String, String>{};
+    if (query.isNotEmpty) parameters['intent'] = query;
     if (category != null && category.isNotEmpty) {
       parameters['category'] = category;
     }
@@ -66,7 +68,7 @@ class DiscoveryApiClient {
       if (response.statusCode != HttpStatus.ok) {
         final error = json['error'] as Map<String, dynamic>?;
         throw DiscoveryApiException(
-          DiscoveryFailure.unavailable,
+          _failuresByCode[error?['code']] ?? DiscoveryFailure.unavailable,
           error?['message'] as String? ?? fallbackMessage,
         );
       }
@@ -100,7 +102,17 @@ class DiscoveryApiClient {
   }
 }
 
-enum DiscoveryFailure { timeout, network, unavailable, invalidResponse }
+enum DiscoveryFailure {
+  timeout,
+  network,
+  unavailable,
+  invalidResponse,
+  unsupportedIntent,
+}
+
+const _failuresByCode = {
+  'UNSUPPORTED_DISCOVERY_INTENT': DiscoveryFailure.unsupportedIntent,
+};
 
 class DiscoveryApiException implements Exception {
   const DiscoveryApiException(this.failure, this.message);
@@ -110,19 +122,110 @@ class DiscoveryApiException implements Exception {
 }
 
 class DiscoveryResponse {
-  const DiscoveryResponse({required this.items, this.nextCursor});
+  const DiscoveryResponse({
+    required this.items,
+    this.nextCursor,
+    this.interpretation,
+  });
 
   factory DiscoveryResponse.fromJson(Map<String, dynamic> json) {
+    final interpretation = json['interpretation'];
     return DiscoveryResponse(
       items: (json['items'] as List<dynamic>)
           .map((item) => StoreSummary.fromJson(item as Map<String, dynamic>))
           .toList(),
       nextCursor: json['nextCursor'] as String?,
+      interpretation: interpretation is Map<String, dynamic>
+          ? DiscoveryInterpretation.fromJson(interpretation)
+          : null,
     );
   }
 
   final List<StoreSummary> items;
   final String? nextCursor;
+  final DiscoveryInterpretation? interpretation;
+}
+
+class DiscoveryConstraints {
+  const DiscoveryConstraints({
+    this.category,
+    this.openNow,
+    this.radiusMeters,
+    this.q,
+  });
+
+  factory DiscoveryConstraints.fromJson(Map<String, dynamic> json) {
+    return DiscoveryConstraints(
+      category: json['category'] as String?,
+      openNow: json['openNow'] as bool?,
+      radiusMeters: json['radiusMeters'] as int?,
+      q: json['q'] as String?,
+    );
+  }
+
+  final String? category;
+  final bool? openNow;
+  final int? radiusMeters;
+  final String? q;
+}
+
+/// [other] stands for a reason this app version does not know yet.
+enum UnsupportedReason {
+  noFactualField,
+  timeWindow,
+  negated,
+  unusableRadius,
+  conflicting,
+  other,
+}
+
+class UnsupportedPhrase {
+  const UnsupportedPhrase({required this.phrase, required this.reason});
+
+  factory UnsupportedPhrase.fromJson(Map<String, dynamic> json) {
+    return UnsupportedPhrase(
+      phrase: json['phrase'] as String,
+      reason:
+          UnsupportedReason.values.asNameMap()[json['reason']] ??
+          UnsupportedReason.other,
+    );
+  }
+
+  final String phrase;
+  final UnsupportedReason reason;
+}
+
+enum IntentFallback { none, keyword }
+
+class DiscoveryInterpretation {
+  const DiscoveryInterpretation({
+    required this.parser,
+    required this.applied,
+    this.unsupported = const [],
+    this.fallback = IntentFallback.none,
+  });
+
+  factory DiscoveryInterpretation.fromJson(Map<String, dynamic> json) {
+    return DiscoveryInterpretation(
+      parser: json['parser'] as String,
+      applied: DiscoveryConstraints.fromJson(
+        json['applied'] as Map<String, dynamic>,
+      ),
+      unsupported: (json['unsupported'] as List<dynamic>? ?? const [])
+          .map(
+            (item) => UnsupportedPhrase.fromJson(item as Map<String, dynamic>),
+          )
+          .toList(),
+      fallback:
+          IntentFallback.values.asNameMap()[json['fallback']] ??
+          IntentFallback.none,
+    );
+  }
+
+  final String parser;
+  final DiscoveryConstraints applied;
+  final List<UnsupportedPhrase> unsupported;
+  final IntentFallback fallback;
 }
 
 class StoreCoordinates {
