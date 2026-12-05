@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "commit": "3ef9c9820c730be32640f065bee32c0791129b46",
+  "measuredAt": "2026-12-05T07:52:29.153Z",
+  "environment": "github ubuntu-latest",
+  "provider": "sample",
+  "load": {
+    "rate": 100,
+    "duration": "30s"
+  },
+  "routes": {
+    "discover": {
+      "count": 2094,
+      "p50": 0.25,
+      "p95": 0.38,
+      "p99": 0.52,
+      "max": 4.66
+    },
+    "detail": {
+      "count": 618,
+      "p50": 0.24,
+      "p95": 0.4,
+      "p99": 0.51,
+      "max": 1.17
+    },
+    "health": {
+      "count": 289,
+      "p50": 0.22,
+      "p95": 0.33,
+      "p99": 0.4,
+      "max": 0.45
+    }
+  },
+  "errorRate": 0,
+  "droppedIterations": 0,
+  "thresholdsPassed": true,
+  "runs": 5,
+  "spread": {
+    "detail": {
+      "min": 0.22,
+      "max": 0.43
+    },
+    "discover": {
+      "min": 0.23,
+      "max": 0.46
+    },
+    "health": {
+      "min": 0.19,
+      "max": 0.39
+    }
+  }
+}
