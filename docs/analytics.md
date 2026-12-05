@@ -44,7 +44,7 @@ coordinate, a number with a fraction, or free text.
 | `search_completed` | the API call ended | `outcome`: `results` \| `empty` \| `error`; `result_count_bucket`: `0` \| `1` \| `2_5` \| `6_plus` (`0` on error) |
 | `store_opened` | a store detail page opened | `source`: `search_results` \| `favorites` \| `deep_link` |
 | `navigation_opened` | the user asked for directions | `outcome`: `opened` \| `failed` |
-| `store_shared` | the user shared a store | `outcome`: `shared` \| `failed` |
+| `store_shared` | the share sheet closed without being dismissed | `outcome`: `shared` (the platform confirmed it) \| `failed` \| `unknown` (the platform cannot say) |
 
 When a manual area and device location are both set, `location_source` names
 the one the API call used: `device_location` whenever coordinates are sent.
@@ -87,6 +87,10 @@ identifier is needed. Backend KPIs are per request and say nothing about users.
 | Discovery error rate | request | `storediscovery.discovery.requests{outcome=unavailable}` | all `storediscovery.discovery.requests` minus `{outcome=invalid}` |
 | Provider error rate | request | `storediscovery.provider.requests{outcome=error}` | all `storediscovery.provider.requests` minus `{outcome=canceled}` |
 | Provider latency | request | p50 and p95 of `storediscovery.provider.duration{outcome=success}`, per `operation` | |
+
+Only `store_shared{outcome=shared}` counts as a share. `unknown` is in no KPI
+numerator, so a platform that cannot confirm a share never credits discovery
+success.
 
 The client also reports an empty rate (`search_completed{outcome=empty}`). The
 backend number is the canonical one because it covers every client.

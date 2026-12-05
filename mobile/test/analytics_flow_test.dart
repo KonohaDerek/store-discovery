@@ -6,6 +6,7 @@ import 'package:store_discovery/analytics/analytics.dart';
 import 'package:store_discovery/api/discovery_api_client.dart';
 import 'package:store_discovery/location/location_service.dart';
 import 'package:store_discovery/main.dart';
+import 'package:store_discovery/share/store_share_service.dart';
 
 import 'analytics_schema_test.dart' show RecordingAnalyticsSink;
 import 'discovery_smoke_test.dart'
@@ -199,6 +200,40 @@ void main() {
       'search_result_rate': 1 / 3,
       'result_to_detail': 1.0,
       'detail_to_navigation_or_share': 1.0,
+    });
+  });
+
+  testWidgets('an unconfirmed share is recorded but not counted as shared', (
+    tester,
+  ) async {
+    final sink = RecordingAnalyticsSink();
+    await tester.pumpWidget(
+      StoreDiscoveryApp(
+        apiClient: ScriptedDiscoveryClient(),
+        locationService: PreciseLocationService(),
+        shareService: RecordingShareService(ShareResult.unknown),
+        navigationService: FixtureNavigationService(),
+        analytics: Analytics(sink),
+        locale: const Locale('en'),
+      ),
+    );
+
+    await enterVisible(tester, find.byType(TextField).first, resultsQuery);
+    await tapVisible(tester, find.text('Use my location'));
+    await tapVisible(tester, find.text('Search'));
+    await reveal(tester, find.text('North Gate Coffee'));
+    await tapVisible(tester, find.text('North Gate Coffee'));
+    await tapVisible(tester, find.byTooltip('Share store'));
+
+    expect(fieldsOf(sink.events.last), {
+      'event': 'store_shared',
+      'outcome': 'unknown',
+    });
+    expect(mobileKpis(sink.events), {
+      'discovery_success': 0.0,
+      'search_result_rate': 1.0,
+      'result_to_detail': 1.0,
+      'detail_to_navigation_or_share': 0.0,
     });
   });
 }

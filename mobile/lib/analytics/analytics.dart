@@ -86,7 +86,8 @@ enum NavigationOutcome {
 
 enum ShareOutcome {
   shared('shared'),
-  failed('failed');
+  failed('failed'),
+  unknown('unknown');
 
   const ShareOutcome(this.value);
   final String value;

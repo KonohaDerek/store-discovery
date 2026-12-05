@@ -685,13 +685,16 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
 
   Future<void> shareStore() async {
     try {
-      final shared =
+      final result =
           await (widget.shareService ?? const PlatformStoreShareService())
               .shareStore(widget.storeId);
       // A dismissed share sheet is neither a share nor a failure.
-      if (shared) {
-        widget.analytics.track(const StoreShared(ShareOutcome.shared));
-      }
+      final outcome = switch (result) {
+        ShareResult.shared => ShareOutcome.shared,
+        ShareResult.unknown => ShareOutcome.unknown,
+        ShareResult.dismissed => null,
+      };
+      if (outcome != null) widget.analytics.track(StoreShared(outcome));
     } catch (_) {
       widget.analytics.track(const StoreShared(ShareOutcome.failed));
       if (!mounted) return;

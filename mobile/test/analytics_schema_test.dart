@@ -71,6 +71,14 @@ void main() {
     }
   });
 
+  test('documents every share outcome', () {
+    expect(ShareOutcome.values.map((outcome) => outcome.value), [
+      'shared',
+      'failed',
+      'unknown',
+    ]);
+  });
+
   test('records time to the second in UTC', () {
     final sink = RecordingAnalyticsSink();
     Analytics(sink).track(const StoreOpened(StoreOpenSource.deepLink));
