@@ -1,10 +1,3 @@
-FROM mcr.microsoft.com/devcontainers/base:ubuntu
+FROM mcr.microsoft.com/devcontainers/dotnet:10.0
 
-# Project SDKs are intentionally not pinned yet.
-# Add mobile/backend toolchains here after the architecture decision is accepted.
-# Do not require project SDK installation on the Mac host.
-
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends git curl jq ca-certificates \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+# Flutter/Android toolchains are added under #16.
