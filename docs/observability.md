@@ -21,6 +21,19 @@ Initial metrics:
 - provider request count/latency/error rate
 - provider timeout/rate-limit count
 
+### `storediscovery.provider.requests`
+
+A counter on the `StoreDiscovery.Api` meter. `GooglePlacesProvider` adds 1 for each upstream HTTP attempt to Google Places. A call that fails before sending, such as a missing API key, is not counted.
+
+| Tag | Values |
+|---|---|
+| `operation` | `google-discover`, `google-detail` |
+| `outcome` | `success`, `not_found`, `error` |
+
+These are the only tags. Query text, Place IDs and coordinates never appear as labels.
+
+The API has no provider cache, so every store request served by Google makes its own upstream request. This counter is the baseline any future cache is measured against.
+
 ## Traces
 Trace:
 mobile request correlation → API → application use case → provider adapter.

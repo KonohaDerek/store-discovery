@@ -5,6 +5,7 @@ using Xunit;
 
 namespace StoreDiscovery.Api.Tests;
 
+[Collection("GooglePlacesProvider")]
 public sealed class GooglePlacesProviderTests
 {
     [Fact]

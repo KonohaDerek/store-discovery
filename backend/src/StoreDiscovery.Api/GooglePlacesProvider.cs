@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -15,6 +16,9 @@ public sealed class GooglePlacesProvider : IStoreProvider
         "id,displayName,formattedAddress,location,types,currentOpeningHours.openNow," +
         "regularOpeningHours.weekdayDescriptions,businessStatus,nationalPhoneNumber," +
         "websiteUri,googleMapsUri";
+    private static readonly Meter Meter = new("StoreDiscovery.Api");
+    private static readonly Counter<long> ProviderRequests =
+        Meter.CreateCounter<long>("storediscovery.provider.requests");
 
     private readonly HttpClient client;
     private readonly GooglePlacesOptions options;
@@ -108,6 +112,7 @@ public sealed class GooglePlacesProvider : IStoreProvider
             request.Content = JsonContent.Create(body);
         }
 
+        var outcome = "error";
         try
         {
             using var response = await client.SendAsync(
@@ -117,6 +122,7 @@ public sealed class GooglePlacesProvider : IStoreProvider
 
             if (notFoundIsNull && response.StatusCode == HttpStatusCode.NotFound)
             {
+                outcome = "not_found";
                 return default;
             }
 
@@ -126,7 +132,9 @@ public sealed class GooglePlacesProvider : IStoreProvider
                     $"Google Places returned HTTP {(int)response.StatusCode}.");
             }
 
-            return await response.Content.ReadFromJsonAsync<T>(cancellationToken);
+            var result = await response.Content.ReadFromJsonAsync<T>(cancellationToken);
+            outcome = "success";
+            return result;
         }
         catch (StoreProviderException)
         {
@@ -144,6 +152,10 @@ public sealed class GooglePlacesProvider : IStoreProvider
         catch (JsonException exception)
         {
             throw new StoreProviderException(operation, exception);
+        }
+        finally
+        {
+            ProviderRequests.Add(1, new("operation", operation), new("outcome", outcome));
         }
     }
 
