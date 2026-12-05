@@ -87,6 +87,26 @@ Only request fields needed for the current use case. Do not persist arbitrary Pl
 
 The application contract must not expose Google-specific schemas as its domain model.
 
+## Provider caching policy
+
+Sources: [Places API (New) policies](https://developers.google.com/maps/documentation/places/web-service/policies) and the Places section of the [Google Maps Platform Service Specific Terms](https://cloud.google.com/maps-platform/terms/maps-service-terms).
+
+| Field | May cache? | TTL |
+|---|---|---|
+| `id` (Place ID) | Yes | No limit. Refresh old IDs as Google recommends. |
+| `location` (latitude and longitude) | Yes | 30 consecutive calendar days or less from the Google fetch, then delete. |
+| `displayName`, `formattedAddress`, `types`, `currentOpeningHours.openNow`, `businessStatus`, `regularOpeningHours`, `nationalPhoneNumber`, `websiteUri`, `googleMapsUri` | No | 0. This holds for process memory too. |
+
+Every discover and detail response contains fields that may not be cached, so the API has no response cache: no in-memory, Redis, ASP.NET output or response cache, and no HTTP cache on a CDN or the device. Store routes send `Cache-Control: no-store`.
+
+The only permitted cache is a coordinate cache, deferred until a feature reads it:
+
+- Key: `google:place:{placeId}:location`. Value: latitude, longitude and the original Google fetch time.
+- Expiry is absolute, no later than 30 days after the original Google fetch. Reads never extend it.
+- An entry is evicted when a detail request for its Place ID returns 404.
+
+The user's query coordinates are user location data, not Places content. They never appear in cache keys, metric labels or logs.
+
 ## Security baseline
 
 - Provider keys are server-side where applicable.
