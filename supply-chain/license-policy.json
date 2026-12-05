@@ -1,0 +1,33 @@
+{
+  "allowed": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib"],
+  "exceptions": [
+    {
+      "ecosystem": "nuget",
+      "name": "xunit.abstractions",
+      "license": "UNKNOWN",
+      "reason": "The nuspec has only a licenseUrl, which points to the xunit Apache-2.0 license. Test-only, not shipped.",
+      "expires": "2027-06-30"
+    },
+    {
+      "ecosystem": "pub",
+      "name": "dbus",
+      "license": "MPL-2.0",
+      "reason": "Pulled in by the Linux desktop plugins of geolocator and share_plus. File-level copyleft, used unmodified, and not in the Android or iOS build.",
+      "expires": "2027-06-30"
+    },
+    {
+      "ecosystem": "pub",
+      "name": "geoclue",
+      "license": "MPL-2.0",
+      "reason": "Pulled in by geolocator_linux. File-level copyleft, used unmodified, and not in the Android or iOS build.",
+      "expires": "2027-06-30"
+    },
+    {
+      "ecosystem": "pub",
+      "name": "gsettings",
+      "license": "MPL-2.0",
+      "reason": "Pulled in by geolocator_linux. File-level copyleft, used unmodified, and not in the Android or iOS build.",
+      "expires": "2027-06-30"
+    }
+  ]
+}

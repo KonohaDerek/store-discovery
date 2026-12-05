@@ -33,6 +33,14 @@ jobs:
         run: >
           dotnet test StoreDiscovery.sln --configuration Release --no-build
           --verbosity normal
+      - name: Check dependency licenses
+        run: ../scripts/dependency-inventory.sh nuget > ../dependency-inventory-nuget.jsonl
+      - name: Upload dependency inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-inventory-nuget
+          path: dependency-inventory-nuget.jsonl
 
   mobile:
     name: Mobile analyze, test, and debug APK build
@@ -51,6 +59,14 @@ jobs:
           cache: true
       - name: Get dependencies
         run: flutter pub get --enforce-lockfile
+      - name: Check dependency licenses
+        run: ../scripts/dependency-inventory.sh pub > ../dependency-inventory-pub.jsonl
+      - name: Upload dependency inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-inventory-pub
+          path: dependency-inventory-pub.jsonl
       - name: Check formatting
         run: >
           dart format --output=none --set-exit-if-changed
