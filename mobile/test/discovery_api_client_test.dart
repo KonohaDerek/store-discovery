@@ -30,6 +30,60 @@ void main() {
     expect(response.items.single.location?.latitude, 25.0478);
     expect(response.items.single.location?.longitude, 121.5170);
     expect(response.interpretation, isNull);
+    expect(response.items.single.reasons, isEmpty);
+    expect(response.ranking, isNull);
+  });
+
+  test('parses ranking and reasons, ignoring unknown signals', () {
+    final response = DiscoveryResponse.fromJson({
+      'items': [
+        {
+          'storeId': 'sample-cafe-1',
+          'name': 'North Gate Coffee',
+          'categories': ['food.cafe'],
+          'distanceMeters': 0,
+          'openState': 'open',
+          'addressSummary': 'Taipei',
+          'reasons': [
+            {'signal': 'categoryMatch', 'category': 'food.cafe'},
+            {'signal': 'preferenceMatch', 'preference': 'quiet'},
+            {'signal': 'keywordInName', 'keyword': 'coffee'},
+          ],
+        },
+      ],
+      'nextCursor': null,
+      'ranking': {'strategy': 'openStateThenDistance'},
+    });
+
+    final reasons = response.items.single.reasons;
+    expect(reasons, hasLength(2));
+    expect(
+      reasons[0],
+      isA<CategoryMatchReason>().having(
+        (reason) => reason.category,
+        'category',
+        'food.cafe',
+      ),
+    );
+    expect(
+      reasons[1],
+      isA<KeywordInNameReason>().having(
+        (reason) => reason.keyword,
+        'keyword',
+        'coffee',
+      ),
+    );
+    expect(response.ranking, RankingStrategy.openStateThenDistance);
+  });
+
+  test('maps an unknown ranking strategy to other', () {
+    final response = DiscoveryResponse.fromJson({
+      'items': <Object>[],
+      'nextCursor': null,
+      'ranking': {'strategy': 'preferenceThenDistance'},
+    });
+
+    expect(response.ranking, RankingStrategy.other);
   });
 
   test('parses the interpretation of a discovery intent', () {
