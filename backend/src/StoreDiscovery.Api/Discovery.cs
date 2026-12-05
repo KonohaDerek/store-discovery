@@ -1,5 +1,7 @@
 public sealed class DiscoveryQuery
 {
+    public const int MaxRadiusMeters = 50000;
+
     public string? Q { get; set; }
     public string? Category { get; set; }
     public double? Lat { get; set; }
@@ -34,7 +36,7 @@ public sealed class DiscoveryQuery
             return "lat or lng is outside the valid range.";
         }
 
-        if (RadiusMeters is <= 0 or > 50000)
+        if (RadiusMeters is <= 0 or > MaxRadiusMeters)
         {
             return "radiusMeters must be between 1 and 50000.";
         }
