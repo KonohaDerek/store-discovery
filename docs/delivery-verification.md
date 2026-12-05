@@ -19,7 +19,8 @@ host.
 | --- | --- | --- |
 | `Backend build and test` | .NET restore, build, and tests | No |
 | `Mobile analyze, test, and debug APK build` | format check, analyze, tests, debug APK | No |
-| `CI gate` | fails unless both jobs above succeeded | Yes |
+| `API starts in DevContainer` | DevContainer image build and API health smoke test | No |
+| `CI gate` | fails unless every job above succeeded | Yes |
 
 Only `CI gate` is required. It runs with `if: always()`, so a failed,
 cancelled, or skipped job turns it red instead of leaving it skipped. Jobs can
