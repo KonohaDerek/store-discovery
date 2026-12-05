@@ -178,10 +178,6 @@ public sealed class SampleStoreProvider : IStoreProvider
                 store.DistanceMeters.Value <= query.RadiusMeters.Value)
             .Where(store =>
                 !query.OpenNow.GetValueOrDefault() || store.OpenState == "open")
-            .OrderBy(store => OpenStateRank(store.OpenState))
-            .ThenBy(store => store.DistanceMeters ?? int.MaxValue)
-            .ThenBy(store => store.Name, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(store => store.StoreId, StringComparer.Ordinal)
             .ToArray();
 
         return Task.FromResult<IReadOnlyList<StoreSummary>>(items);
@@ -202,14 +198,6 @@ public sealed class SampleStoreProvider : IStoreProvider
                 store.Location)
         };
     }
-
-    private static int OpenStateRank(string openState) => openState switch
-    {
-        "open" => 0,
-        "unknown" => 1,
-        "closed" => 2,
-        _ => 3
-    };
 
     private static int DistanceMeters(double latitude, double longitude, StoreLocation target)
     {

@@ -125,7 +125,7 @@ stores.MapGet(
         try
         {
             var items = await provider.DiscoverAsync(query, cancellationToken);
-            return Results.Ok(new DiscoveryResponse(items, null, interpretation));
+            return Results.Ok(new DiscoveryResponse(DiscoveryRanking.Rank(items), null, interpretation));
         }
         catch (StoreProviderException exception)
         {
