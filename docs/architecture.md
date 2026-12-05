@@ -97,7 +97,7 @@ Sources: [Places API (New) policies](https://developers.google.com/maps/document
 | `location` (latitude and longitude) | Yes | 30 consecutive calendar days or less from the Google fetch, then delete. |
 | `displayName`, `formattedAddress`, `types`, `currentOpeningHours.openNow`, `businessStatus`, `regularOpeningHours`, `nationalPhoneNumber`, `websiteUri`, `googleMapsUri` | No | 0. This holds for process memory too. |
 
-Every discover and detail response contains fields that may not be cached, so the API has no response cache: no in-memory, Redis, ASP.NET output or response cache, and no HTTP cache on a CDN or the device. Store routes send `Cache-Control: no-store`.
+Every discover and detail response contains fields that may not be cached, so the API has no response cache: no in-memory, Redis, ASP.NET output or response cache, and no HTTP cache on a CDN or the device. Store routes send `Cache-Control: no-store`. `scripts/repository-check.sh` fails when caching APIs appear under `backend/src`.
 
 The only permitted cache is a coordinate cache, deferred until a feature reads it:
 
