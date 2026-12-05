@@ -34,7 +34,6 @@ public sealed class GooglePlacesProvider : IStoreProvider
         this.client = client;
         this.options = options.Value;
         this.client.BaseAddress = new Uri(this.options.BaseUrl);
-        this.client.Timeout = TimeSpan.FromSeconds(this.options.TimeoutSeconds);
     }
 
     public async Task<IReadOnlyList<StoreSummary>> DiscoverAsync(
@@ -119,6 +118,10 @@ public sealed class GooglePlacesProvider : IStoreProvider
             request.Content = JsonContent.Create(body);
         }
 
+        // HttpClient.Timeout stops at the headers under ResponseHeadersRead, so this
+        // token also caps reading the body.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(options.TimeoutSeconds));
         var outcome = "error";
         var stopwatch = Stopwatch.StartNew();
         try
@@ -126,7 +129,7 @@ public sealed class GooglePlacesProvider : IStoreProvider
             using var response = await client.SendAsync(
                 request,
                 HttpCompletionOption.ResponseHeadersRead,
-                cancellationToken);
+                timeout.Token);
 
             if (notFoundIsNull && response.StatusCode == HttpStatusCode.NotFound)
             {
@@ -140,7 +143,7 @@ public sealed class GooglePlacesProvider : IStoreProvider
                     $"Google Places returned HTTP {(int)response.StatusCode}.");
             }
 
-            var result = await response.Content.ReadFromJsonAsync<T>(cancellationToken);
+            var result = await response.Content.ReadFromJsonAsync<T>(timeout.Token);
             outcome = "success";
             return result;
         }

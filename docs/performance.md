@@ -42,7 +42,8 @@ These budgets cover one Google Places call, as recorded by
 | `google-detail` | 250 ms | 700 ms | 1300 ms | 5 s, then 503 |
 
 `GooglePlaces:TimeoutSeconds` (default 5, allowed 1 to 30) sets the hard
-ceiling on the provider `HttpClient`. A call that runs past it fails, and the
+ceiling on each provider call, from sending the request to reading the whole
+response body. A call that runs past it fails, and the
 route returns 503 `DISCOVERY_PROVIDER_UNAVAILABLE`, which the app shows as
 "provider unavailable". Before this ceiling, a stuck upstream held the request
 for the .NET default of 100 s. 5 s sits well above the expected p99 and at half
@@ -62,8 +63,9 @@ overhead: routing, validation, ranking and JSON serialization.
 
 The load is a constant arrival rate of 100 requests per second for 30 s, after
 a 5 s warm-up at 20 requests per second. The mix is 70% discover, 20% detail
-and 10% `/api/v1/health`. k6 and the API share the runner. The thresholds read
-only the load phase, so JIT and connection set-up in the warm-up do not count.
+and 10% `/api/v1/health`. k6 and the API share the runner. The latency, failure
+and check thresholds read only the load phase, so JIT and connection set-up in
+the warm-up do not count. Dropped iterations count in both phases.
 The warm state is a warm process, JIT and connection pool. No response is
 cached.
 
