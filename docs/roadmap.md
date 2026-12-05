@@ -60,6 +60,9 @@ GitHub Issues are the source of truth for execution. This document defines order
   `keywordInName`), and the response names its order in `ranking.strategy`.
   An evaluation over the #48 intent set checks that every reason is backed
   by the item and that the order follows the strategy.
+- #50 Multi-provider evaluation (proposed): Google Places stays the single
+  provider. Parallel union and production fallback are no-go for now. See
+  [multi-provider-evaluation.md](multi-provider-evaluation.md).
 
 ## Phase 0 — Foundation
 

@@ -87,6 +87,8 @@ Only request fields needed for the current use case. Do not persist arbitrary Pl
 
 The application contract must not expose Google-specific schemas as its domain model.
 
+A second provider was evaluated in #50. See [Multi-provider discovery evaluation](multi-provider-evaluation.md) for the verdict and its revisit triggers.
+
 ## Provider caching policy
 
 Sources: [Places API (New) policies](https://developers.google.com/maps/documentation/places/web-service/policies) and the Places section of the [Google Maps Platform Service Specific Terms](https://cloud.google.com/maps-platform/terms/maps-service-terms).
