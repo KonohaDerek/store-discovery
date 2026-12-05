@@ -7,7 +7,8 @@ GitHub Issues are the source of truth for execution. This document defines order
 - #16 Mobile scaffold: source and widget-test contract implemented; DevContainer
   platform generation and Android build verification remain.
 - #17 Backend scaffold: .NET 10 API host, live/ready health endpoints,
-  configuration validation, correlation logging, and integration tests implemented.
+  configuration validation, correlation logging, and integration tests implemented;
+  the DevContainer ships the .NET 10 SDK and runs the API on port 8080.
 - Discovery vertical slice: versioned discovery endpoint, deterministic sample
   provider, and Flutter search/results shell implemented; Google Places API
   (New) adapter is now available behind the provider-neutral interface.

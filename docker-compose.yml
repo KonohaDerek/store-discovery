@@ -5,4 +5,7 @@ services:
       dockerfile: .devcontainer/Dockerfile
     volumes:
       - .:/workspace:cached
+    working_dir: /workspace
+    ports:
+      - "${STORE_DISCOVERY_API_PORT:-8080}:8080"
     command: sleep infinity

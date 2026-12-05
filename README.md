@@ -56,7 +56,12 @@ flutter test
 cd ..
 dotnet build backend/StoreDiscovery.sln --configuration Release
 dotnet test backend/StoreDiscovery.sln --configuration Release
+./scripts/api-smoke.sh
 ```
+
+Start the API from the DevContainer with
+`dotnet run --project backend/src/StoreDiscovery.Api`. It listens on port 8080,
+which the DevContainer publishes to the Mac host.
 
 The CI delivery workflow generates the Android runner in its ephemeral build
 workspace and publishes an internal debug APK on version tags. The iOS
@@ -64,7 +69,7 @@ simulator, Xcode build, signing, and distribution remain macOS host
 responsibilities. Supply the backend URL explicitly when running the app:
 
 ```bash
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5000/api/v1
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1
 ```
 
 ## Agent development flow

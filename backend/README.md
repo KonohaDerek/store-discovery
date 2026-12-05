@@ -21,6 +21,19 @@ dotnet build backend/StoreDiscovery.sln --configuration Release
 dotnet test backend/StoreDiscovery.sln --configuration Release
 ```
 
+## Run
+
+From the DevContainer:
+
+```bash
+dotnet run --project backend/src/StoreDiscovery.Api
+```
+
+The API listens on `http://localhost:8080` (the image's `ASPNETCORE_HTTP_PORTS`
+default), published to the Mac host by `docker-compose.yml`. Set
+`STORE_DISCOVERY_API_PORT` in `.env` to publish a different host port.
+`./scripts/api-smoke.sh` starts it and checks both health endpoints.
+
 Endpoints:
 
 - `GET /health/live`
