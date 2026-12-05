@@ -1,15 +1,19 @@
 using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Xunit;
 
 namespace StoreDiscovery.Api.Tests;
 
 public sealed class HealthEndpointTests : IClassFixture<WebApplicationFactory<Program>>
 {
+    private readonly WebApplicationFactory<Program> factory;
     private readonly HttpClient client;
 
     public HealthEndpointTests(WebApplicationFactory<Program> factory)
     {
+        this.factory = factory;
         client = factory.CreateClient();
     }
 
@@ -22,6 +26,24 @@ public sealed class HealthEndpointTests : IClassFixture<WebApplicationFactory<Pr
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Liveness_stays_healthy_when_a_readiness_check_fails()
+    {
+        using var failingFactory = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services =>
+                services
+                    .AddHealthChecks()
+                    .AddCheck("failing", () => HealthCheckResult.Unhealthy(), tags: ["ready"])));
+        using var failingClient = failingFactory.CreateClient();
+
+        using var liveResponse = await failingClient.GetAsync("/health/live");
+        using var readyResponse = await failingClient.GetAsync("/health/ready");
+
+        Assert.Equal(HttpStatusCode.OK, liveResponse.StatusCode);
+        Assert.Equal("Healthy", await liveResponse.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, readyResponse.StatusCode);
     }
 
     [Fact]
