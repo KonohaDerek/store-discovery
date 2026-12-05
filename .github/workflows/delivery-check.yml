@@ -49,23 +49,125 @@ jobs:
           flutter-version: 3.47.6
           channel: stable
           cache: true
-      - name: Generate Android runner
-        run: |
-          flutter create \
-            --platforms=android \
-            --project-name=store_discovery \
-            --org=tw.konoha \
-            --no-pub .
       - name: Get dependencies
         run: flutter pub get
       - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+        run: >
+          dart format --output=none --set-exit-if-changed
+          lib test integration_test
       - name: Analyze
         run: flutter analyze
       - name: Test
         run: flutter test
       - name: Build debug APK
+        env:
+          MAPS_API_KEY: ci-runner-check
         run: flutter build apk --debug --no-pub
+      - name: Check runner registrations
+        env:
+          MAPS_API_KEY: ci-runner-check
+        run: bash ../scripts/mobile-runner-check.sh
+
+  mobile-ios:
+    name: Mobile iOS simulator build
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.6
+          channel: stable
+          cache: true
+      - name: Get dependencies
+        run: flutter pub get
+      - name: Build iOS app for the simulator
+        run: flutter build ios --simulator --no-codesign --no-pub
+      # No Secrets.xcconfig exists in CI, so the app runs with an empty Maps
+      # key. store_map_test.dart proves the map survives that.
+      - name: Boot an iPhone simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid"
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+      # A hang leaves no crash report, so stream the app log from the start.
+      - name: Start streaming the app log
+        run: |
+          mkdir -p "$RUNNER_TEMP/ios-diagnostics"
+          nohup xcrun simctl spawn "$SIMULATOR_UDID" log stream --style compact \
+            --predicate 'process == "Runner"' > "$RUNNER_TEMP/ios-diagnostics/runner-stream.log" 2>&1 &
+      # One step per file, so a hang names the file that hung. The script
+      # retries once only when flutter test hangs before any test starts.
+      - name: Run the store map test on the simulator
+        timeout-minutes: 25
+        run: ../scripts/ios-integration-test.sh integration_test/store_map_test.dart "$SIMULATOR_UDID"
+      - name: Run the launch test on the simulator
+        timeout-minutes: 25
+        run: ../scripts/ios-integration-test.sh integration_test/app_launch_test.dart "$SIMULATOR_UDID"
+      - name: Collect simulator crash reports and app log
+        if: failure() || cancelled()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ios-diagnostics"
+          find ~/Library/Logs/DiagnosticReports -name 'Runner*' -exec cp {} "$RUNNER_TEMP/ios-diagnostics/" \; || true
+          xcrun simctl spawn "$SIMULATOR_UDID" log show --last 30m --style compact \
+            --predicate 'process == "Runner"' > "$RUNNER_TEMP/ios-diagnostics/runner.log" || true
+          tail -200 "$RUNNER_TEMP/ios-diagnostics/runner-stream.log" || true
+          ls -la "$RUNNER_TEMP/ios-diagnostics"
+          head -c 20000 "$RUNNER_TEMP"/ios-diagnostics/Runner*.ips 2>/dev/null || echo "No Runner crash report"
+          grep -iE 'GMS|Maps|terminat|exception|crash' "$RUNNER_TEMP/ios-diagnostics/runner.log" | tail -100 || true
+      - name: Upload simulator diagnostics
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-diagnostics
+          path: ${{ runner.temp }}/ios-diagnostics
+
+  mobile-emulator:
+    name: Mobile launch test on an Android emulator
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.6
+          channel: stable
+          cache: true
+      - name: Get dependencies
+        working-directory: mobile
+        run: flutter pub get
+      - name: Build debug APK
+        working-directory: mobile
+        run: flutter build apk --debug --no-pub
+      # The runner executes each script line as its own sh -c, so a failing
+      # line fails the step and cd would not carry over. The deep-link check
+      # runs before flutter test, which uninstalls the app when it finishes.
+      - name: Run launch test and resolve the deep link
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          working-directory: mobile
+          script: |
+            adb install -r build/app/outputs/flutter-apk/app-debug.apk
+            adb shell cmd package resolve-activity -a android.intent.action.VIEW -d store-discovery://store/sample-1 | grep -q tw.konoha.store_discovery
+            flutter test integration_test
 
   devcontainer-api:
     name: API starts in DevContainer
@@ -75,12 +177,14 @@ jobs:
         uses: actions/checkout@v4
       - name: Build DevContainer image
         run: docker compose build workspace
+      # The image runs as vscode (uid 1000), and the runner's checkout belongs
+      # to another uid, so dotnet run could not write backend/ bin and obj.
       - name: Smoke-test API health endpoints
-        run: docker compose run --rm workspace ./scripts/api-smoke.sh
+        run: docker compose run --rm --user root workspace ./scripts/api-smoke.sh
 
   gate:
     name: CI gate
-    needs: [backend, mobile, devcontainer-api]
+    needs: [backend, mobile, mobile-ios, mobile-emulator, devcontainer-api]
     if: always()
     runs-on: ubuntu-latest
     steps:

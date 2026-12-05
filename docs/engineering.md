@@ -33,7 +33,7 @@ A PR must:
 - Documentation updated
 
 ## Toolchains
-Project SDKs are pinned in DevContainer. macOS/Xcode is the explicit exception required for iOS simulator/build/signing/distribution.
+Project SDKs are pinned in `.devcontainer/Dockerfile`: Flutter 3.47.6, JDK 17, and the Android SDK. Named volumes keep the pub and Gradle caches between `docker compose run --rm` containers. macOS with Xcode and Flutter is the explicit exception required for iOS simulator/build/signing/distribution.
 
 ## Agent execution
 

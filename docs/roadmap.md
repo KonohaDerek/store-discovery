@@ -4,16 +4,18 @@ GitHub Issues are the source of truth for execution. This document defines order
 
 ## Current implementation status
 
-- #16 Mobile scaffold: source and widget-test contract implemented; DevContainer
-  platform generation and Android build verification remain.
+- #16 Mobile scaffold: source, widget tests, and committed Android and iOS
+  runners implemented. The DevContainer pins Flutter and the Android SDK and
+  builds the debug APK. CI compiles iOS for the simulator and runs a launch
+  test on an Android emulator. Device checks are listed in
+  [mobile/README.md](../mobile/README.md).
 - #17 Backend scaffold: .NET 10 API host, live/ready health endpoints,
   configuration validation, correlation logging, and integration tests implemented.
 - Discovery vertical slice: versioned discovery endpoint, deterministic sample
   provider, and Flutter search/results shell implemented; Google Places API
   (New) adapter is now available behind the provider-neutral interface.
 - #4 Location input: explicit device-location action with permission/denied
-  fallback to manual area; platform permission declarations remain in mobile
-  runner setup.
+  fallback to manual area; both runners declare the location permissions.
 - #19 Normalized filters and ranking: category filtering, coordinate-relative
   distance/radius behavior, and deterministic open-state ranking implemented.
 - #21 Mobile API resilience: timeout/network/unavailable response mapping and
@@ -26,8 +28,8 @@ GitHub Issues are the source of truth for execution. This document defines order
   attribution, and explicit unknown values for missing provider fields.
 - #20 Map presentation and navigation hand-off: mobile detail pages render a
   Google Maps view for valid coordinates, safely fall back when coordinates are
-  unavailable, and open the provider navigation target externally. Native
-  runner API-key registration remains part of the separate runner setup.
+  unavailable, and open the provider navigation target externally. Both
+  runners read the Maps API key from `MAPS_API_KEY` at build time.
 - #6 Discovery search/results: keyword or category input, API query, ranked
   result presentation, detail navigation, and state coverage implemented.
 - #12 CI quality gates: workflow implemented after the #16/#17 source checks;
@@ -40,13 +42,13 @@ GitHub Issues are the source of truth for execution. This document defines order
   backend-only provider secrets, native-client CORS decision, and a fixed-window
   public API rate limit with integration coverage.
 - #24/#25 Delivery verification: CI builds and validates the backend container,
-  publishes immutable GHCR tags, generates the Android runner in CI, and
+  publishes immutable GHCR tags, builds the committed Android runner, and
   attaches an internal debug APK with checksum to a GitHub Release.
 - #42 Advanced discovery filters: category, open-now, and location-based radius
   filters with API validation, normalized provider capability behavior, and tests.
 - #41 Share links and deep links: canonical store URI, platform share action, and
-  installed-app link handling are implemented; native runner registration and
-  device verification remain part of the separate mobile runner setup.
+  installed-app link handling are implemented, and both runners register the
+  `store-discovery` scheme; device link tests remain manual.
 
 ## Phase 0 — Foundation
 

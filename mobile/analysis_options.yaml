@@ -1,3 +1,9 @@
+# Flutter 3.47.6 adds android/** and ios/** back here on every pub get.
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
 include: package:flutter_lints/flutter.yaml
 
 linter:

@@ -3,9 +3,24 @@ services:
     build:
       context: .
       dockerfile: .devcontainer/Dockerfile
+    platform: linux/amd64
     working_dir: /workspace
     volumes:
       - .:/workspace:cached
+      # mobile/.dart_tool points into the pub cache, so it must outlive
+      # each `docker compose run --rm` container.
+      - pub-cache:/home/vscode/.pub-cache
+      - gradle-caches:/home/vscode/.gradle/caches
+      - gradle-wrapper:/home/vscode/.gradle/wrapper
+      # Keeps debug.keystore, so each debug APK has the same signature and
+      # installs over the previous one.
+      - android-home:/home/vscode/.android
     ports:
       - "127.0.0.1:${API_HOST_PORT:-8080}:8080"
     command: sleep infinity
+
+volumes:
+  pub-cache:
+  gradle-caches:
+  gradle-wrapper:
+  android-home:

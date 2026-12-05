@@ -7,9 +7,10 @@ The repository delivers two independently verifiable artifacts:
 
 The source PR check is `.github/workflows/delivery-check.yml`. It runs the
 backend build/tests and the Flutter format check, analyze, tests, and debug APK
-build. It generates the Android runner inside the CI workspace, so Android SDK
-files do not need to be committed to the repository or installed on the Mac
-host.
+build. It builds the Android runner committed in `mobile/android/` and runs
+`scripts/mobile-runner-check.sh` against the APK. Two more jobs compile the
+iOS app and run the integration tests on an iPhone simulator and an Android
+emulator. No SDK needs to be installed on the Mac host.
 
 ## Required checks
 
@@ -18,8 +19,10 @@ host.
 | Check | What it runs | Required |
 | --- | --- | --- |
 | `Backend build and test` | .NET restore, build, and tests | No |
-| `Mobile analyze, test, and debug APK build` | format check, analyze, tests, debug APK | No |
-| `CI gate` | fails unless both jobs above succeeded | Yes |
+| `Mobile analyze, test, and debug APK build` | format check, analyze, tests, debug APK, runner registration check | No |
+| `Mobile iOS simulator build` | `flutter build ios --simulator --no-codesign` and the integration tests on an iPhone simulator, on macOS | No |
+| `Mobile launch test on an Android emulator` | store link resolution and the integration tests on API 34 | No |
+| `CI gate` | fails unless every job above succeeded | Yes |
 
 Only `CI gate` is required. It runs with `if: always()`, so a failed,
 cancelled, or skipped job turns it red instead of leaving it skipped. Jobs can
@@ -80,9 +83,18 @@ git push origin v0.1.0
 
 1. builds and smoke-tests the sample-provider API container;
 2. publishes `ghcr.io/konohaderek/store-discovery:sha-<commit>` and the release tag;
-3. builds the Flutter debug APK;
+3. builds the Flutter debug APK with the `STORE_DISCOVERY_MAPS_API_KEY`
+   secret as `MAPS_API_KEY`;
 4. creates a GitHub Release containing the APK, its SHA-256 file, and a delivery
    manifest containing the GHCR digest.
+
+Set the repository secret `STORE_DISCOVERY_MAPS_API_KEY` to an Android key
+when the APK should show map tiles. If it is empty, the map area stays blank.
+The key is compiled into the published APK, so it is public client config
+that anyone who downloads the APK can extract. Restrict it to the Maps SDK
+for Android and cap its quota. The APK is signed with the CI runner's
+throwaway debug key, whose SHA-1 changes every run, so a signing-certificate
+restriction cannot work until release signing exists.
 
 Set the repository variable `STORE_DISCOVERY_API_BASE_URL` before tagging when
 the APK should target a deployed API. If it is empty, the APK still verifies
@@ -109,7 +121,7 @@ curl --fail http://127.0.0.1:8080/health/live
 ```
 
 The APK is an internal debug artifact. Production signing, store submission,
-Google Maps API-key provisioning, iOS signing/distribution, and automatic
+iOS signing/distribution, and automatic
 dev/staging/production promotion remain separate release controls. This PR
 establishes the repeatable build and artifact evidence needed before those
 environment-specific controls are selected.

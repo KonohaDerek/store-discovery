@@ -6,7 +6,7 @@ Store Discovery is a mobile-first application for discovering nearby stores and 
 
 **Phase 1 — MVP scaffold**
 
-The foundation decisions are accepted. The repository now contains the first Flutter application source and ASP.NET Core API host; platform runner setup and product functionality still follow accepted SDD/OpenSpec changes and GitHub Issues.
+The foundation decisions are accepted. The repository now contains the Flutter application with committed Android and iOS runners, and the ASP.NET Core API host. Product functionality still follows accepted SDD/OpenSpec changes and GitHub Issues.
 
 ## Product goals
 
@@ -53,7 +53,9 @@ Run these commands from the DevContainer:
 cd mobile
 flutter analyze
 flutter test
+flutter build apk --debug
 cd ..
+scripts/mobile-runner-check.sh
 dotnet build backend/StoreDiscovery.sln --configuration Release
 dotnet test backend/StoreDiscovery.sln --configuration Release
 ./scripts/api-smoke.sh
@@ -67,10 +69,18 @@ dotnet run --project backend/src/StoreDiscovery.Api
 curl http://127.0.0.1:8080/health/live
 ```
 
-The CI delivery workflow generates the Android runner in its ephemeral build
-workspace and publishes an internal debug APK on version tags. The iOS
-simulator, Xcode build, signing, and distribution remain macOS host
-responsibilities. Supply the backend URL explicitly when running the app:
+Without VS Code, run each command with
+`docker compose run --rm workspace bash -lc 'cd /workspace/mobile && <command>'`.
+The image is linux/amd64 and runs under Rosetta on Apple Silicon. A cold debug
+APK build takes about 5m36s. If the Dart VM aborts with `Unexpected EINTR`,
+run the command again. [mobile/README.md](mobile/README.md) covers the
+committed runners, the Maps API key, and the checks that need a device.
+
+CI builds the committed Android runner, compiles the iOS runner for the
+simulator, runs the launch test on an Android emulator, and publishes an
+internal debug APK on version tags. iOS simulator runs need Xcode and Flutter
+on the Mac host, as do signing and distribution. Supply the backend URL
+explicitly when running the app:
 
 ```bash
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1
