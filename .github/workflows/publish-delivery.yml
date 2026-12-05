@@ -74,7 +74,7 @@ jobs:
           cache: true
       - name: Get dependencies
         working-directory: mobile
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
       - name: Test
         working-directory: mobile
         run: flutter test

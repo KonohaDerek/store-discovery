@@ -50,7 +50,7 @@ jobs:
           channel: stable
           cache: true
       - name: Get dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
       - name: Check formatting
         run: >
           dart format --output=none --set-exit-if-changed
@@ -85,7 +85,7 @@ jobs:
           channel: stable
           cache: true
       - name: Get dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
       - name: Build iOS app for the simulator
         run: flutter build ios --simulator --no-codesign --no-pub
       # No Secrets.xcconfig exists in CI, so the app runs with an empty Maps
@@ -149,7 +149,7 @@ jobs:
           cache: true
       - name: Get dependencies
         working-directory: mobile
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
       - name: Build debug APK
         working-directory: mobile
         run: flutter build apk --debug --no-pub
