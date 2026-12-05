@@ -5,6 +5,8 @@
 - Denial must preserve manual-area discovery.
 - Do not persist precise user location by default.
 - Do not place raw precise coordinates in normal logs, traces, analytics or error messages.
+- Product analytics may record only the event schema in [analytics.md](analytics.md),
+  which a test enforces.
 - Any future location history requires a new explicit product/privacy decision.
 
 ## Recent searches

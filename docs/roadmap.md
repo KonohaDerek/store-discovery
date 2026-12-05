@@ -63,6 +63,10 @@ GitHub Issues are the source of truth for execution. This document defines order
 - #50 Multi-provider evaluation (proposed): Google Places stays the single
   provider. Parallel union and production fallback are no-go for now. See
   [multi-provider-evaluation.md](multi-provider-evaluation.md).
+- #51 Product analytics: MVP KPIs with formulas and provisional thresholds,
+  a test-enforced mobile event schema with no location or free text, and
+  backend discovery outcome and provider latency metrics. Nothing leaves the
+  device or API yet. See [analytics.md](analytics.md).
 
 ## Phase 0 — Foundation
 

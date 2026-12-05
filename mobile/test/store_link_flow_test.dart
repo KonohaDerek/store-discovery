@@ -32,11 +32,15 @@ class FakeStoreApiClient extends DiscoveryApiClient {
 }
 
 class RecordingShareService implements StoreShareService {
+  RecordingShareService([this.result = ShareResult.shared]);
+
+  final ShareResult result;
   String? storeId;
 
   @override
-  Future<void> shareStore(String value) async {
+  Future<ShareResult> shareStore(String value) async {
     storeId = value;
+    return result;
   }
 }
 

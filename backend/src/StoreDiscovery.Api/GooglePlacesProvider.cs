@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using System.Net;
 using System.Net.Http.Json;
@@ -22,6 +23,8 @@ public sealed class GooglePlacesProvider : IStoreProvider
     private static readonly Meter Meter = new("StoreDiscovery.Api");
     private static readonly Counter<long> ProviderRequests =
         Meter.CreateCounter<long>("storediscovery.provider.requests");
+    private static readonly Histogram<double> ProviderDuration =
+        Meter.CreateHistogram<double>("storediscovery.provider.duration", "s");
 
     private readonly HttpClient client;
     private readonly GooglePlacesOptions options;
@@ -116,6 +119,7 @@ public sealed class GooglePlacesProvider : IStoreProvider
         }
 
         var outcome = "error";
+        var stopwatch = Stopwatch.StartNew();
         try
         {
             using var response = await client.SendAsync(
@@ -164,6 +168,10 @@ public sealed class GooglePlacesProvider : IStoreProvider
         finally
         {
             ProviderRequests.Add(1, new("operation", operation), new("outcome", outcome));
+            ProviderDuration.Record(
+                stopwatch.Elapsed.TotalSeconds,
+                new("operation", operation),
+                new("outcome", outcome));
         }
     }
 

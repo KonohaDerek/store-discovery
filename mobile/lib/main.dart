@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'analytics/analytics.dart';
 import 'api/discovery_api_client.dart';
 import 'config/app_config.dart';
 import 'deep_links/store_deep_link.dart';
@@ -52,6 +53,7 @@ class StoreDiscoveryApp extends StatefulWidget {
     this.linkSource,
     this.shareService,
     this.navigationService,
+    this.analytics,
   });
 
   final DiscoveryApiClient? apiClient;
@@ -60,6 +62,7 @@ class StoreDiscoveryApp extends StatefulWidget {
   final StoreLinkSource? linkSource;
   final StoreShareService? shareService;
   final NavigationService? navigationService;
+  final Analytics? analytics;
 
   @override
   State<StoreDiscoveryApp> createState() => _StoreDiscoveryAppState();
@@ -67,6 +70,8 @@ class StoreDiscoveryApp extends StatefulWidget {
 
 class _StoreDiscoveryAppState extends State<StoreDiscoveryApp> {
   final navigatorKey = GlobalKey<NavigatorState>();
+  late final Analytics analytics =
+      widget.analytics ?? Analytics.platformDefault();
   late final StoreLinkSource linkSource;
   late final StreamSubscription<Uri> linkSubscription;
   Uri? pendingLink;
@@ -140,8 +145,10 @@ class _StoreDiscoveryAppState extends State<StoreDiscoveryApp> {
         builder: (_) => StoreDetailPage(
           apiClient: apiClient,
           storeId: storeId,
+          source: StoreOpenSource.deepLink,
           shareService: widget.shareService,
           navigationService: widget.navigationService,
+          analytics: analytics,
         ),
       ),
     );
@@ -171,6 +178,7 @@ class _StoreDiscoveryAppState extends State<StoreDiscoveryApp> {
         locationService: widget.locationService,
         shareService: widget.shareService,
         navigationService: widget.navigationService,
+        analytics: analytics,
       ),
     );
   }
@@ -179,6 +187,7 @@ class _StoreDiscoveryAppState extends State<StoreDiscoveryApp> {
 class DiscoveryHomePage extends StatefulWidget {
   const DiscoveryHomePage({
     super.key,
+    required this.analytics,
     this.apiClient,
     this.locationService,
     this.shareService,
@@ -189,6 +198,7 @@ class DiscoveryHomePage extends StatefulWidget {
   final LocationService? locationService;
   final StoreShareService? shareService;
   final NavigationService? navigationService;
+  final Analytics analytics;
 
   @override
   State<DiscoveryHomePage> createState() => _DiscoveryHomePageState();
@@ -266,6 +276,17 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
       return;
     }
 
+    widget.analytics.track(
+      SearchSubmitted(
+        locationSource: location == null
+            ? LocationSource.manualArea
+            : LocationSource.deviceLocation,
+        hasQuery: query.isNotEmpty,
+        hasCategory: categoryText.isNotEmpty,
+        openNow: openNow,
+        radius: RadiusBucket.of(parsedRadius),
+      ),
+    );
     setState(() {
       isLoading = true;
       errorMessage = null;
@@ -275,6 +296,7 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
       hasSearched = true;
     });
 
+    var completed = const SearchCompleted.error();
     try {
       final response = await widget.apiClient!.discover(
         query: query,
@@ -285,6 +307,7 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
         radiusMeters: radius,
         openNow: sendOpenNow,
       );
+      completed = SearchCompleted.results(response.items.length);
       if (!mounted) return;
       setState(() {
         rememberRecentSearch(query, category, area);
@@ -312,6 +335,8 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
       if (!mounted) return;
       setState(() => errorMessage = l10n.unableReachDiscovery);
     } finally {
+      // Exactly one search_completed per search_submitted, set by the API call.
+      widget.analytics.track(completed);
       if (mounted) setState(() => isLoading = false);
     }
   }
@@ -362,13 +387,14 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
     });
   }
 
-  /// Only current results pass [withReasons]: a favorite's reasons belong to
-  /// the search it was saved from.
+  /// Only current results show reasons: a favorite's reasons belong to the
+  /// search it was saved from.
   Widget storeTile(
     StoreSummary store,
     AppLocalizations l10n, {
-    bool withReasons = false,
+    required StoreOpenSource source,
   }) {
+    final withReasons = source == StoreOpenSource.searchResults;
     final categories = store.categories.join(', ');
     final distance = store.distanceMeters == null
         ? l10n.distanceUnknown
@@ -413,8 +439,10 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
                     builder: (_) => StoreDetailPage(
                       apiClient: widget.apiClient!,
                       storeId: store.storeId,
+                      source: source,
                       shareService: widget.shareService,
                       navigationService: widget.navigationService,
+                      analytics: widget.analytics,
                     ),
                   ),
                 ),
@@ -564,7 +592,10 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
           if (favoriteStores.isNotEmpty) ...[
             const SizedBox(height: 24),
             Semantics(header: true, child: Text(l10n.favorites)),
-            ...favoriteStores.map((store) => storeTile(store, l10n)),
+            ...favoriteStores.map(
+              (store) =>
+                  storeTile(store, l10n, source: StoreOpenSource.favorites),
+            ),
           ],
           if (errorMessage != null) ...[
             const SizedBox(height: 16),
@@ -601,7 +632,10 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
                 const SizedBox(height: 16),
                 Text(line),
               ],
-          ...results.map((store) => storeTile(store, l10n, withReasons: true)),
+          ...results.map(
+            (store) =>
+                storeTile(store, l10n, source: StoreOpenSource.searchResults),
+          ),
           if (hasSearched && results.isEmpty && errorMessage == null)
             Padding(
               padding: const EdgeInsets.only(top: 16),
@@ -618,12 +652,16 @@ class StoreDetailPage extends StatefulWidget {
     super.key,
     required this.apiClient,
     required this.storeId,
+    required this.source,
+    required this.analytics,
     this.shareService,
     this.navigationService,
   });
 
   final DiscoveryApiClient apiClient;
   final String storeId;
+  final StoreOpenSource source;
+  final Analytics analytics;
   final StoreShareService? shareService;
   final NavigationService? navigationService;
 
@@ -637,6 +675,7 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
   @override
   void initState() {
     super.initState();
+    widget.analytics.track(StoreOpened(widget.source));
     loadDetail();
   }
 
@@ -646,9 +685,18 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
 
   Future<void> shareStore() async {
     try {
-      await (widget.shareService ?? const PlatformStoreShareService())
-          .shareStore(widget.storeId);
+      final result =
+          await (widget.shareService ?? const PlatformStoreShareService())
+              .shareStore(widget.storeId);
+      // A dismissed share sheet is neither a share nor a failure.
+      final outcome = switch (result) {
+        ShareResult.shared => ShareOutcome.shared,
+        ShareResult.unknown => ShareOutcome.unknown,
+        ShareResult.dismissed => null,
+      };
+      if (outcome != null) widget.analytics.track(StoreShared(outcome));
     } catch (_) {
+      widget.analytics.track(const StoreShared(ShareOutcome.failed));
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context).unableShareStore)),
@@ -662,9 +710,15 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
           await (widget.navigationService ?? PlatformNavigationService()).open(
             target,
           );
+      widget.analytics.track(
+        NavigationOpened(
+          opened ? NavigationOutcome.opened : NavigationOutcome.failed,
+        ),
+      );
       if (!mounted || opened) return;
       showNavigationError();
     } catch (_) {
+      widget.analytics.track(const NavigationOpened(NavigationOutcome.failed));
       if (mounted) showNavigationError();
     }
   }

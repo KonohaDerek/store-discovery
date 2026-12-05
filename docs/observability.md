@@ -34,6 +34,20 @@ These are the only tags. Query text, Place IDs and coordinates never appear as l
 
 The API has no provider cache, so every store request served by Google makes its own upstream request. This counter is the baseline any future cache is measured against.
 
+### `storediscovery.provider.duration`
+
+A histogram on the `StoreDiscovery.Api` meter, in seconds. `GooglePlacesProvider` records the elapsed time of each upstream attempt counted by `storediscovery.provider.requests`, with the same `operation` and `outcome` tags and no others.
+
+### `storediscovery.discovery.requests`
+
+A counter on the `StoreDiscovery.Api` meter. The discover endpoint adds 1 per request that reaches its handler and ends in one of the outcomes below. Rate-limited requests are rejected earlier, and requests the client cancels or that fail with an unexpected exception (HTTP 500) end without an outcome, so none of these are counted.
+
+| Tag | Values |
+|---|---|
+| `outcome` | `results`, `empty` (no matching stores), `invalid` (validation failed), `unavailable` (provider failed) |
+
+`outcome` is the only tag. These instruments feed the KPIs in [analytics.md](analytics.md).
+
 ## Traces
 Trace:
 mobile request correlation → API → application use case → provider adapter.
