@@ -152,7 +152,8 @@ public sealed partial class RuleDiscoveryIntentParser : IDiscoveryIntentParser
         .Select(row => row.Category!)
         .ToHashSet();
 
-    private const string Separators = "、,。;!?\n";
+    // Text is NFKC-normalized before tokenizing, so fullwidth ，；！？ arrive here as , ; ! ?.
+    private const string Separators ="、,。;!?\n";
 
     [GeneratedRegex(
         @"(?<![a-z0-9.])(?:within\s*)?(?<n>[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?)\s*(?<u>公里|千米|kilometers?|kilometres?|kms?|公尺|米|meters?|metres?|m)(?![a-z])(?:以內|之內|內)?",
