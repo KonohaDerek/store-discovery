@@ -3,6 +3,9 @@ services:
     build:
       context: .
       dockerfile: .devcontainer/Dockerfile
+    working_dir: /workspace
     volumes:
       - .:/workspace:cached
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-8080}:8080"
     command: sleep infinity
