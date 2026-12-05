@@ -81,6 +81,26 @@ public sealed class GooglePlacesProviderTests
         Assert.Empty(stores);
     }
 
+    public static TheoryData<string> IntentParserCategories => new(RuleDiscoveryIntentParser.Categories);
+
+    [Theory]
+    [MemberData(nameof(IntentParserCategories))]
+    public async Task Every_intent_parser_category_uses_nearby_search(string category)
+    {
+        var paths = new List<string>();
+        var provider = CreateProvider(new StubHandler((request, _) =>
+        {
+            paths.Add(request.RequestUri!.AbsolutePath);
+            return JsonResponse("{ \"places\": [] }");
+        }));
+
+        await provider.DiscoverAsync(
+            new DiscoveryQuery { Category = category, Lat = 25.04, Lng = 121.51 },
+            CancellationToken.None);
+
+        Assert.Equal(["/v1/places:searchNearby"], paths);
+    }
+
     [Fact]
     public async Task Detail_lookup_maps_hours_contact_and_navigation()
     {
