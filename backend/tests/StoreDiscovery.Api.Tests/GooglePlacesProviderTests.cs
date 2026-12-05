@@ -209,12 +209,14 @@ public sealed class GooglePlacesProviderTests
     public async Task Provider_requests_are_counted_with_bounded_tags()
     {
         var measurements = new List<(long Value, Dictionary<string, object?> Tags)>();
+        var durations = new List<(double Seconds, Dictionary<string, object?> Tags)>();
         using var listener = new MeterListener
         {
             InstrumentPublished = (instrument, listener) =>
             {
                 if (instrument.Meter.Name == "StoreDiscovery.Api" &&
-                    instrument.Name == "storediscovery.provider.requests")
+                    instrument.Name is "storediscovery.provider.requests"
+                        or "storediscovery.provider.duration")
                 {
                     listener.EnableMeasurementEvents(instrument);
                 }
@@ -222,6 +224,8 @@ public sealed class GooglePlacesProviderTests
         };
         listener.SetMeasurementEventCallback<long>((_, value, tags, _) =>
             measurements.Add((value, tags.ToArray().ToDictionary(tag => tag.Key, tag => tag.Value))));
+        listener.SetMeasurementEventCallback<double>((_, value, tags, _) =>
+            durations.Add((value, tags.ToArray().ToDictionary(tag => tag.Key, tag => tag.Value))));
         listener.Start();
         var provider = CreateProvider(new StubHandler((_, _) => JsonResponse("""
             {
@@ -261,6 +265,10 @@ public sealed class GooglePlacesProviderTests
             measurement => Assert.Equal(
                 ["operation", "outcome"],
                 measurement.Tags.Keys.Order()));
+        Assert.Equal(
+            measurements.Select(measurement => measurement.Tags),
+            durations.Select(duration => duration.Tags));
+        Assert.All(durations, duration => Assert.True(duration.Seconds >= 0));
     }
 
     private static GooglePlacesProvider CreateProvider(HttpMessageHandler handler) =>
