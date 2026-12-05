@@ -7,6 +7,7 @@ cd "$repo_root"
 port=8080
 base_url="http://127.0.0.1:${port}"
 log="$(mktemp)"
+headers="$(mktemp)"
 
 fail() {
   echo "$1; API log:" >&2
@@ -23,7 +24,7 @@ ASPNETCORE_HTTP_PORTS="$port" dotnet run \
   --project backend/src/StoreDiscovery.Api \
   --configuration Release > "$log" 2>&1 &
 api_pid=$!
-trap 'kill "$api_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true; rm -f "$log"' EXIT
+trap 'kill "$api_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true; rm -f "$log" "$headers"' EXIT
 
 for _ in $(seq 120); do
   kill -0 "$api_pid" 2>/dev/null || fail "API exited before it became reachable"
@@ -38,5 +39,22 @@ for path in /health/live /health/ready; do
     fail "GET ${path} returned '${body}', expected 'Healthy'"
   echo "${path}: ${body}"
 done
+
+intent='附近適合帶小孩、現在還有開的咖啡店'
+body="$(curl --silent --show-error --fail --get \
+  --dump-header "$headers" \
+  --data-urlencode "intent=${intent}" \
+  --data lat=25.0478 --data lng=121.5170 \
+  "${base_url}/api/v1/stores/discover")" ||
+  fail "GET /api/v1/stores/discover with intent failed"
+jq -e '
+  [.items[].storeId] == ["sample-cafe-1"] and
+  .interpretation.applied == {category: "food.cafe", openNow: true, radiusMeters: null, q: null} and
+  .interpretation.unsupported == [{phrase: "適合帶小孩", reason: "noFactualField"}]
+' <<<"$body" >/dev/null ||
+  fail "GET /api/v1/stores/discover with intent returned '${body}'"
+grep -qi '^cache-control: no-store' "$headers" ||
+  fail "GET /api/v1/stores/discover with intent lacks Cache-Control: no-store"
+echo "/api/v1/stores/discover?intent=${intent}: sample-cafe-1, unsupported 適合帶小孩 (noFactualField)"
 
 echo "api smoke passed"
