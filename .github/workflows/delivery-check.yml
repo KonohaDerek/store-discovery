@@ -67,9 +67,20 @@ jobs:
       - name: Build debug APK
         run: flutter build apk --debug --no-pub
 
+  devcontainer-api:
+    name: API starts in DevContainer
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build DevContainer image
+        run: docker compose build workspace
+      - name: Smoke-test API health endpoints
+        run: docker compose run --rm workspace ./scripts/api-smoke.sh
+
   gate:
     name: CI gate
-    needs: [backend, mobile]
+    needs: [backend, mobile, devcontainer-api]
     if: always()
     runs-on: ubuntu-latest
     steps:
