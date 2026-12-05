@@ -63,7 +63,7 @@ Each provider has its own category taxonomy. The mapping to the v1 categories li
 What this means (estimate):
 
 - Mapbox is out on coverage alone, because Taiwan is outside its supported geographies.
-- Apple and Overture cannot supply open state. Ranking puts every one of their stores under every open Google store, whatever the distance.
+- Apple and Overture cannot supply open state. In a merged list, ranking puts every one of their stores under every open Google store, whatever the distance.
 - Foursquare is the only candidate with hours, phone and website. Its Taiwan coverage is unknown until sampled.
 
 ## 2. Cost comparison
@@ -104,7 +104,7 @@ Our map is the Google Maps SDK on iOS and Android (measured, `docs/architecture.
 
 | Provider | On our Google map | In one list with Google results | Store or cache content | Persist the provider ID | Attribution | Clause |
 |---|---|---|---|---|---|---|
-| Google | Yes | No clause bars it. Content must be visually distinguished and attributed. **Needs legal review** for dedup, see below. | No, except latitude and longitude for up to 30 days | Yes, indefinitely | Google Maps logo, or the text "Google Maps" where space is limited, in the same container | [G9] ToS 3.2.3(b), (c), (e), (g). [G10] SST 3, 15.1 to 15.3. [G11] |
+| Google | Yes | No clause bars it (estimate). Content must be visually distinguished and attributed. **Needs legal review** for dedup, see below. | No, except latitude and longitude for up to 30 days | Yes, indefinitely | Google Maps logo, or the text "Google Maps" where space is limited, in the same container | [G9] ToS 3.2.3(b), (c), (e), (g). [G10] SST 3, 15.1 to 15.3. [G11] |
 | Apple | No. Map Data is displayed "only on an Apple map". | No. Map Data may not surface "without displaying the corresponding Apple map". | Only "on a temporary and limited basis", with no time limit. **Needs legal review.** | Not stated. **Needs legal review.** | Keep Apple's notices | [A6] Att. 6 §2.1, §2.4, §2.5 |
 | Mapbox | No. POI Results only "in conjunction with a Mapbox Map". | No, for the same reason | No | Mapbox Feature IDs may be stored, under a clause headed "Location Details API". **Needs legal review** for Search Box `mapbox_id`. | Mapbox logo | [M3] §1.4.1, §1.9, §2.7.2, §2.7.5, §2.7.6 |
 | Foursquare | Not addressed by any page read. **Needs legal review.** | The AUP bars "Combine, blend, or commingle datasets with" Foursquare Services, "to the extent incorporated" into the agreement. **Needs legal review.** | Pay-as-you-go: "no caching permitted". Enterprise: 24-hour on-device only. | `fsq_place_id`: "unlimited caching" | "Powered by Foursquare" on any screen with Places Data | [F6] 2.1 to 2.5. [F7]. [F8] |
@@ -148,7 +148,7 @@ This is a design only, as a `CompositeStoreProvider : IStoreProvider` that `Prog
 |---|---|---|
 | (a) One provider per deployment or region | The operator picks the provider in configuration, as `StoreDiscovery:Provider` does today. | No resilience gain |
 | (b) Sequential fallback | Call the primary. On a classified failure, call the secondary. Return provider-qualified IDs. | Worst-case latency adds up. A failed primary may still bill. |
-| (c) Parallel union with dedup | Call every provider and merge with section 4. | Discover cost roughly doubles. Licensing in section 3 blocks every hosted candidate. |
+| (c) Parallel union with dedup | Call every provider and merge with section 4. | Every discover call bills at each provider. Licensing in section 3 blocks every hosted candidate. |
 
 Failure classes for option (b):
 
@@ -174,7 +174,7 @@ Rules that hold for options (b) and (c):
 
 | Option | Coverage | Cost | Licensing | Verdict |
 |---|---|---|---|---|
-| (a) Google only | Hours, phone and website. `zh-TW` available. | $1,895 per month in the scenario | Clear | **Go**, current state |
+| (a) Google only | Hours, phone and website. `zh-TW` available. | $1,895 per month in the scenario | Clear, except ToS 3.2.3(g) for today's ranking, which needs legal review | **Go**, current state |
 | (b) Google with fallback | Only Foursquare could serve as the fallback, and its Taiwan coverage is unknown | Adds `f` × $1,125 and latency | Foursquare map use and commingling need legal review | **No-go now** |
 | (c) Parallel union | Same as (b) | About 1.5 times option (a) | Blocked for Apple and Mapbox, unclear for Foursquare, Google 3.2.3(g) needs review | **No-go now** |
 
