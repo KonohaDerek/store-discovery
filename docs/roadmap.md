@@ -52,8 +52,8 @@ GitHub Issues are the source of truth for execution. This document defines order
 - #48 Natural-language discovery intent: the discovery endpoint takes an
   optional `intent` sentence. A deterministic zh-TW/English rules parser
   applies only the constraints the API can check and reports every other
-  phrase with a reason. An 88-case eval set runs under `dotnet test`. The
-  mobile search box does not send `intent` yet.
+  phrase with a reason. A 95-case eval set runs under `dotnet test`. The
+  mobile search box sends its text as `intent` and shows the interpretation.
 
 ## Phase 0 — Foundation
 

@@ -120,8 +120,15 @@ public sealed partial class RuleDiscoveryIntentParser : IDiscoveryIntentParser
             "well reviewed", "best", "parking", "vegetarian", "vegan", "wheelchair accessible", "accessible"]),
         (Kind.TimeWindow, null, [
             "明天", "明早", "今晚", "今天晚上", "晚上", "週末", "周末", "假日", "24小時", "半夜", "凌晨",
+            "後天", "早上", "上午", "中午", "下午", "傍晚", "深夜",
+            "星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日", "星期天",
+            "週一", "週二", "週三", "週四", "週五", "週六", "週日", "週天",
+            "周一", "周二", "周三", "周四", "周五", "周六", "周日", "周天",
+            "禮拜一", "禮拜二", "禮拜三", "禮拜四", "禮拜五", "禮拜六", "禮拜日", "禮拜天",
             "tomorrow", "tonight", "this weekend", "weekend", "weekends", "24 hours", "24/7", "24h",
-            "late night", "this evening", "later"]),
+            "late night", "this evening", "later", "morning", "this morning", "afternoon", "this afternoon",
+            "evening", "midnight", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
+            "sunday", "mondays", "tuesdays", "wednesdays", "thursdays", "fridays", "saturdays", "sundays"]),
         (Kind.Negator, null, [
             "不", "不要", "不用", "不一定", "不是", "不想", "沒", "沒有", "非", "無", "別",
             "not", "no", "without", "don't", "don’t", "dont", "do not", "isn't", "aren't", "never"]),
@@ -131,7 +138,7 @@ public sealed partial class RuleDiscoveryIntentParser : IDiscoveryIntentParser
             "在", "非常", "很",
             "a", "an", "the", "find", "me", "show", "for", "and", "or", "with", "some", "any", "i", "i'm",
             "want", "need", "looking", "please", "that", "which", "is", "are", "place", "places", "spot",
-            "somewhere", "where", "can", "to", "go", "get"]),
+            "somewhere", "where", "can", "to", "go", "get", "on"]),
     ];
 
     private static readonly (string Text, Kind Kind, string? Category)[] Phrases = Table
@@ -148,7 +155,7 @@ public sealed partial class RuleDiscoveryIntentParser : IDiscoveryIntentParser
     private const string Separators = "、,。;!?\n";
 
     [GeneratedRegex(
-        @"(?<![a-z0-9.])(?:within\s*)?(?<n>\d+(?:\.\d+)?)\s*(?<u>公里|千米|kilometers?|kilometres?|kms?|公尺|米|meters?|metres?|m)(?![a-z])(?:以內|之內|內)?",
+        @"(?<![a-z0-9.])(?:within\s*)?(?<n>[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?)\s*(?<u>公里|千米|kilometers?|kilometres?|kms?|公尺|米|meters?|metres?|m)(?![a-z])(?:以內|之內|內)?",
         RegexOptions.CultureInvariant)]
     private static partial Regex DistancePattern();
 
@@ -195,7 +202,8 @@ public sealed partial class RuleDiscoveryIntentParser : IDiscoveryIntentParser
         }
 
         var categories = tokens.Where(token => token.Kind == Kind.Category && IsActive(token)).ToList();
-        var hasKeyword = tokens.Any(token => token.Kind == Kind.Residue);
+        var keywords = tokens.Where(token => token.Kind == Kind.Residue && IsActive(token)).ToList();
+        var hasKeyword = keywords.Count > 0;
         string? category = null;
         if (!hasKeyword && categories.Count > 0)
         {
@@ -221,7 +229,7 @@ public sealed partial class RuleDiscoveryIntentParser : IDiscoveryIntentParser
         }
 
         var openNow = tokens.Any(token => token.Kind == Kind.OpenNow && !reasons.ContainsKey(token)) ? true : (bool?)null;
-        var q = hasKeyword ? Subject(normalized, tokens, categories) : null;
+        var q = hasKeyword ? Subject(normalized, tokens, [.. keywords, .. categories]) : null;
         var unsupported = reasons
             .OrderBy(pair => pair.Key.Start)
             .Select(pair => new UnsupportedPhrase(Slice(normalized, pair.Key), pair.Value))
@@ -253,7 +261,7 @@ public sealed partial class RuleDiscoveryIntentParser : IDiscoveryIntentParser
         var index = 0;
         while (index < lower.Length)
         {
-            if (Separators.Contains(lower[index]) || char.IsWhiteSpace(lower[index]))
+            if (Separators.Contains(lower[index]) || IsBlank(lower[index]))
             {
                 FlushResidue(index);
                 if (Separators.Contains(lower[index]))
@@ -336,7 +344,7 @@ public sealed partial class RuleDiscoveryIntentParser : IDiscoveryIntentParser
         }
     }
 
-    // A negator marks every recognized phrase after it in the same clause.
+    // A negator marks every recognized phrase and keyword word after it in the same clause.
     private static HashSet<Token> NegatedTokens(List<Token> tokens)
     {
         var negated = new HashSet<Token>();
@@ -351,7 +359,7 @@ public sealed partial class RuleDiscoveryIntentParser : IDiscoveryIntentParser
                 case Kind.Negator:
                     negating = true;
                     break;
-                case Kind.Filler or Kind.Residue:
+                case Kind.Filler:
                     break;
                 default:
                     if (negating)
@@ -366,14 +374,14 @@ public sealed partial class RuleDiscoveryIntentParser : IDiscoveryIntentParser
         return negated;
     }
 
-    // The keyword runs from the first to the last keyword word or usable category phrase. Filter
-    // phrases are blanked out, along with filler glued to them (台北車站附近的拉麵 → 台北車站 拉麵).
-    private static string Subject(string normalized, List<Token> tokens, List<Token> categories)
+    // The keyword runs from the first to the last kept keyword word or usable category phrase. Filter
+    // and negated phrases are blanked out, along with filler glued to them (台北車站附近的拉麵 → 台北車站 拉麵).
+    private static string Subject(string normalized, List<Token> tokens, HashSet<Token> kept)
     {
-        var content = tokens.Where(token => token.Kind == Kind.Residue || categories.Contains(token)).ToList();
+        var content = tokens.Where(kept.Contains).ToList();
         var removed = tokens
-            .Where(token => token.Kind is not (Kind.Residue or Kind.Filler or Kind.Separator) && !categories.Contains(token))
-            .ToList();
+            .Where(token => token.Kind is not (Kind.Filler or Kind.Separator) && !kept.Contains(token))
+            .ToHashSet();
         var gluedFiller = tokens.Where((token, index) =>
             token.Kind == Kind.Filler &&
             ((index > 0 && tokens[index - 1].End == token.Start && removed.Contains(tokens[index - 1])) ||
@@ -390,11 +398,15 @@ public sealed partial class RuleDiscoveryIntentParser : IDiscoveryIntentParser
 
     private static int Meters(Match match)
     {
-        var value = double.Parse(match.Groups["n"].Value, CultureInfo.InvariantCulture);
+        var value = double.Parse(match.Groups["n"].Value.Replace(",", ""), CultureInfo.InvariantCulture);
         var unit = match.Groups["u"].Value;
         var factor = unit is "公里" or "千米" || unit.StartsWith('k') ? 1000 : 1;
         return (int)Math.Min(Math.Round(value * factor, MidpointRounding.AwayFromZero), int.MaxValue);
     }
+
+    // Punctuation and symbols outside a phrase (a trailing ".", 「」 quotes, emoji) separate words like spaces.
+    private static bool IsBlank(char value) =>
+        char.IsWhiteSpace(value) || char.IsPunctuation(value) || char.IsSymbol(value);
 
     private static bool IsWordBoundary(string text, int start, int end) =>
         (!IsWordChar(text[start]) || start == 0 || !IsWordChar(text[start - 1])) &&
