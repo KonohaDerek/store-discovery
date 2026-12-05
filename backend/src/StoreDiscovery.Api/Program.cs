@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
@@ -54,6 +55,12 @@ builder.Services.AddSingleton<IStoreProvider>(serviceProvider =>
 });
 
 var app = builder.Build();
+var discoveryRequests = app.Services
+    .GetRequiredService<IMeterFactory>()
+    .Create("StoreDiscovery.Api")
+    .CreateCounter<long>("storediscovery.discovery.requests", "{request}");
+void CountDiscovery(string outcome) =>
+    discoveryRequests.Add(1, new KeyValuePair<string, object?>("outcome", outcome));
 
 app.Use(async (context, next) =>
 {
@@ -102,6 +109,7 @@ stores.MapGet(
         var validationError = query.ValidationError();
         if (validationError is not null)
         {
+            CountDiscovery("invalid");
             return Results.BadRequest(new ApiErrorResponse(new ApiError(
                 "INVALID_DISCOVERY_QUERY",
                 validationError,
@@ -115,6 +123,7 @@ stores.MapGet(
             (query, interpretation) = DiscoveryIntent.Apply(query, parsed);
             if (!interpretation.Applied.HasSubject)
             {
+                CountDiscovery("invalid");
                 return Results.BadRequest(new ApiErrorResponse(new ApiError(
                     "UNSUPPORTED_DISCOVERY_INTENT",
                     "Add a store type or keyword.",
@@ -125,6 +134,7 @@ stores.MapGet(
         try
         {
             var items = await provider.DiscoverAsync(query, cancellationToken);
+            CountDiscovery(items.Count == 0 ? "empty" : "results");
             return Results.Ok(new DiscoveryResponse(
                 DiscoveryRanking.Rank(items, query),
                 null,
@@ -133,6 +143,7 @@ stores.MapGet(
         }
         catch (StoreProviderException exception)
         {
+            CountDiscovery("unavailable");
             return ProviderUnavailable(context, logger, exception);
         }
     });
