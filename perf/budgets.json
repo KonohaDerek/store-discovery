@@ -1,10 +1,34 @@
 {
-  "load": { "rate": 100, "duration": "30s", "warmup": "5s", "mix": { "discover": 0.7, "detail": 0.2, "health": 0.1 } },
+  "load": {
+    "rate": 100,
+    "duration": "30s",
+    "warmup": "5s",
+    "mix": {
+      "discover": 0.7,
+      "detail": 0.2,
+      "health": 0.1
+    }
+  },
   "routes": {
-    "discover": { "p50": 10, "p95": 25, "p99": 50 },
-    "detail":   { "p50": 10, "p95": 25, "p99": 50 },
-    "health":   { "p50": 5,  "p95": 15, "p99": 30 }
+    "discover": {
+      "p50": 15,
+      "p95": 15,
+      "p99": 15
+    },
+    "detail": {
+      "p50": 15,
+      "p95": 15,
+      "p99": 15
+    },
+    "health": {
+      "p50": 15,
+      "p95": 15,
+      "p99": 15
+    }
   },
   "maxErrorRate": 0.001,
-  "mobile": { "timeToFirstFrameMs": 1500, "timeToFirstFrameRasterizedMs": 2000 }
+  "mobile": {
+    "timeToFirstFrameMs": 1500,
+    "timeToFirstFrameRasterizedMs": 2000
+  }
 }
