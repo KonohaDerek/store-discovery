@@ -6,6 +6,8 @@ using Xunit;
 
 namespace StoreDiscovery.Api.Tests;
 
+// Provider_requests_are_counted_with_bounded_tags counts every Google provider request in the process.
+[Collection("GooglePlacesProvider metrics")]
 public sealed class GooglePlacesProviderTests
 {
     [Fact]
@@ -124,6 +126,47 @@ public sealed class GooglePlacesProviderTests
             CancellationToken.None);
 
         Assert.Equal(["/v1/places:searchNearby"], paths);
+    }
+
+    [Theory]
+    [InlineData("food.cafe", "台北", false, "cafe in 台北")]
+    [InlineData("FOOD.CAFE", "台北", false, "cafe in 台北")]
+    [InlineData("cafe", "台北", false, "cafe in 台北")]
+    [InlineData("retail.convenience", "台北", false, "convenience store in 台北")]
+    [InlineData("retail.convenience", null, true, "convenience store")]
+    [InlineData("x.custom", "台北", false, "x.custom in 台北")]
+    public async Task Category_only_text_search_sends_a_place_word(
+        string category,
+        string? area,
+        bool withCoordinates,
+        string expectedText)
+    {
+        var request = await CaptureDiscoveryRequest(new DiscoveryQuery
+        {
+            Category = category,
+            Area = area,
+            Lat = withCoordinates ? 25.04 : null,
+            Lng = withCoordinates ? 121.51 : null,
+        });
+
+        Assert.Equal("/v1/places:searchText", request.Path);
+        Assert.Equal(expectedText, request.Body.GetProperty("textQuery").GetString());
+    }
+
+    public static TheoryData<string> DocumentedCategories => new(
+        "food.cafe", "food.restaurant", "food.bar", "food.bakery", "health.pharmacy",
+        "retail.supermarket", "retail.convenience", "retail.shopping", "health.clinic",
+        "service.beauty", "service.laundry", "service.automotive", "leisure.entertainment",
+        "leisure.fitness", "lodging.hotel");
+
+    [Theory]
+    [MemberData(nameof(DocumentedCategories))]
+    public async Task Documented_category_text_search_sends_no_taxonomy_token(string category)
+    {
+        var request = await CaptureDiscoveryRequest(
+            new DiscoveryQuery { Category = category, Area = "台北" });
+
+        Assert.DoesNotContain(".", request.Body.GetProperty("textQuery").GetString());
     }
 
     [Fact]
@@ -359,6 +402,22 @@ public sealed class GooglePlacesProviderTests
                 BaseUrl = "https://places.googleapis.com/",
                 TimeoutSeconds = timeoutSeconds,
             }));
+
+    private static async Task<(string Path, JsonElement Body)> CaptureDiscoveryRequest(DiscoveryQuery query)
+    {
+        (string Path, JsonElement Body)? captured = null;
+        var provider = CreateProvider(new StubHandler((request, _) =>
+        {
+            using var document = JsonDocument.Parse(
+                request.Content!.ReadAsStringAsync().GetAwaiter().GetResult());
+            captured = (request.RequestUri!.AbsolutePath, document.RootElement.Clone());
+            return JsonResponse("{ \"places\": [] }");
+        }));
+
+        await provider.DiscoverAsync(query, CancellationToken.None);
+
+        return captured!.Value;
+    }
 
     private static HttpResponseMessage JsonResponse(string json) =>
         new(HttpStatusCode.OK)
