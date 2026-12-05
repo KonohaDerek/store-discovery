@@ -7,6 +7,7 @@ using Xunit;
 
 namespace StoreDiscovery.Api.Tests;
 
+[Collection("GooglePlacesProvider metrics")]
 public sealed class GoogleDiscoveryEndpointTests
 {
     [Theory]

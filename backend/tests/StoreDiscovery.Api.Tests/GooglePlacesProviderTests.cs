@@ -6,6 +6,8 @@ using Xunit;
 
 namespace StoreDiscovery.Api.Tests;
 
+// Provider_requests_are_counted_with_bounded_tags counts every Google provider request in the process.
+[Collection("GooglePlacesProvider metrics")]
 public sealed class GooglePlacesProviderTests
 {
     [Fact]
