@@ -33,6 +33,9 @@ GitHub Issues are the source of truth for execution. This document defines order
   runners read the Maps API key from `MAPS_API_KEY` at build time.
 - #6 Discovery search/results: keyword or category input, API query, ranked
   result presentation, detail navigation, and state coverage implemented.
+- #50 Multi-provider evaluation (proposed): Google Places stays the single
+  provider. Parallel union and production fallback are no-go for now. See
+  [multi-provider-evaluation.md](multi-provider-evaluation.md).
 - #12 CI quality gates: workflow implemented after the #16/#17 source checks;
   required-check enforcement still belongs to GitHub branch protection settings.
 - #28 Recent searches: session-only manual search history with a five-item
