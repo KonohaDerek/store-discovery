@@ -48,7 +48,9 @@ public static class DiscoveryRanking
             reasons.Add(new CategoryMatchReason(matchedCategory));
         }
 
-        if (!string.IsNullOrEmpty(keyword) && store.Name.Contains(keyword, StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrEmpty(keyword)
+            && store.Name != GooglePlacesProvider.UnnamedPlace
+            && store.Name.Contains(keyword, StringComparison.OrdinalIgnoreCase))
         {
             reasons.Add(new KeywordInNameReason(keyword));
         }

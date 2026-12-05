@@ -47,6 +47,31 @@ public sealed class GooglePlacesProviderTests
     }
 
     [Fact]
+    public async Task Place_without_display_name_gets_no_keyword_reason()
+    {
+        var handler = new StubHandler((_, _) => JsonResponse("""
+            {
+              "places": [
+                {
+                  "id": "places/nameless-1",
+                  "location": { "latitude": 25.04, "longitude": 121.51 },
+                  "types": ["cafe"]
+                }
+              ]
+            }
+            """));
+        var query = new DiscoveryQuery { Q = "place", Area = "Taipei" };
+
+        var stores = DiscoveryRanking.Rank(
+            await CreateProvider(handler).DiscoverAsync(query, CancellationToken.None),
+            query);
+
+        var store = Assert.Single(stores);
+        Assert.Equal(GooglePlacesProvider.UnnamedPlace, store.Name);
+        Assert.Empty(store.Reasons!);
+    }
+
+    [Fact]
     public async Task Supported_category_with_coordinates_uses_nearby_search()
     {
         var handler = new StubHandler((request, _) =>
