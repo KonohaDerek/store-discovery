@@ -20,6 +20,28 @@ public sealed class GooglePlacesProvider : IStoreProvider
         "id,displayName,formattedAddress,location,types,currentOpeningHours.openNow," +
         "regularOpeningHours.weekdayDescriptions,businessStatus,nationalPhoneNumber," +
         "websiteUri,googleMapsUri";
+    // Normalized category → Google nearby type (null when Google has none we use) and the text-search word.
+    private static readonly Dictionary<string, (string? NearbyType, string Text)> Categories = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["food.cafe"] = ("cafe", "cafe"),
+        ["food.restaurant"] = ("restaurant", "restaurant"),
+        ["food.bar"] = ("bar", "bar"),
+        ["food.bakery"] = ("bakery", "bakery"),
+        ["health.pharmacy"] = ("pharmacy", "pharmacy"),
+        ["retail.supermarket"] = ("supermarket", "supermarket"),
+        ["retail.convenience"] = (null, "convenience store"),
+        ["retail.shopping"] = (null, "shopping"),
+        ["health.clinic"] = (null, "clinic"),
+        ["service.beauty"] = (null, "beauty salon"),
+        ["service.laundry"] = (null, "laundry"),
+        ["service.automotive"] = (null, "car repair"),
+        ["leisure.entertainment"] = (null, "entertainment"),
+        ["leisure.fitness"] = (null, "gym"),
+        ["lodging.hotel"] = (null, "hotel"),
+    };
+    private static readonly Dictionary<string, string> CategoriesByNearbyType = Categories
+        .Where(category => category.Value.NearbyType is not null)
+        .ToDictionary(category => category.Value.NearbyType!, category => category.Key, StringComparer.OrdinalIgnoreCase);
     private static readonly Meter Meter = new("StoreDiscovery.Api");
     private static readonly Counter<long> ProviderRequests =
         Meter.CreateCounter<long>("storediscovery.provider.requests");
@@ -192,7 +214,9 @@ public sealed class GooglePlacesProvider : IStoreProvider
     private object BuildTextRequest(DiscoveryQuery query)
     {
         var text = string.IsNullOrWhiteSpace(query.Q)
-            ? query.Category!.Trim()
+            ? Categories.TryGetValue(query.Category!.Trim(), out var category)
+                ? category.Text
+                : query.Category.Trim()
             : query.Q.Trim();
         if (!query.Lat.HasValue && !string.IsNullOrWhiteSpace(query.Area))
         {
@@ -256,16 +280,13 @@ public sealed class GooglePlacesProvider : IStoreProvider
             return null;
         }
 
-        return query.Category.Trim().ToLowerInvariant() switch
+        var category = query.Category.Trim();
+        if (CategoriesByNearbyType.TryGetValue(category, out var normalized))
         {
-            "cafe" or "food.cafe" => "cafe",
-            "restaurant" or "food.restaurant" => "restaurant",
-            "bar" or "food.bar" => "bar",
-            "bakery" or "food.bakery" => "bakery",
-            "pharmacy" or "health.pharmacy" => "pharmacy",
-            "supermarket" or "retail.supermarket" => "supermarket",
-            _ => null,
-        };
+            category = normalized;
+        }
+
+        return Categories.TryGetValue(category, out var row) ? row.NearbyType : null;
     }
 
     private static StoreSummary? ToSummary(GooglePlace place, DiscoveryQuery query)
@@ -317,16 +338,7 @@ public sealed class GooglePlacesProvider : IStoreProvider
         }
 
         return types
-            .Select(type => type switch
-            {
-                "cafe" => "food.cafe",
-                "restaurant" => "food.restaurant",
-                "bar" => "food.bar",
-                "bakery" => "food.bakery",
-                "pharmacy" => "health.pharmacy",
-                "supermarket" => "retail.supermarket",
-                _ => type,
-            })
+            .Select(type => CategoriesByNearbyType.GetValueOrDefault(type, type))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
     }
