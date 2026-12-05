@@ -33,7 +33,7 @@ This document gives no coverage percentages. Empirical coverage is a protocol un
 
 ## 1. Coverage comparison
 
-Our contract needs name, categories, location and address for `StoreSummary`, and adds phone, website, hours and a navigation target for `StoreDetail` (measured, `backend/src/StoreDiscovery.Api/Discovery.cs`). A field the provider lacks becomes an explicit unknown. `OpenState` is derived from hours, and `DiscoveryRanking.Rank` sorts open, then unknown, then closed (measured).
+Our contract needs name, categories, location and address for `StoreSummary`, and adds phone, website, hours and a navigation target for `StoreDetail` (measured, `backend/src/StoreDiscovery.Api/Discovery.cs`). A field the provider lacks becomes an explicit unknown. `OpenState` is derived from hours, or is `closed` for a permanently closed business, and `DiscoveryRanking.Rank` sorts open, then unknown, then closed (measured).
 
 ### Fields a provider documents
 
@@ -63,7 +63,7 @@ Each provider has its own category taxonomy. The mapping to the v1 categories li
 What this means (estimate):
 
 - Mapbox is out on coverage alone, because Taiwan is outside its supported geographies.
-- Apple and Overture cannot supply open state. In a merged list, ranking puts every one of their stores under every open Google store, whatever the distance.
+- Apple and Overture cannot supply an open state from hours. Overture's `operating_status` could at most mark a permanently closed store as closed. In a merged list, ranking puts every one of their stores under every open Google store, whatever the distance.
 - Foursquare is the only candidate with hours, phone and website. Its Taiwan coverage is unknown until sampled.
 
 ## 2. Cost comparison
@@ -88,8 +88,8 @@ Assume 50,000 discover and 10,000 detail calls per month, with all discover call
 | Option | Calculation | Monthly cost |
 |---|---|---|
 | (a) Google only | 49,000 × $35.00 / 1,000 = $1,715. Plus 9,000 × $20.00 / 1,000 = $180. | $1,895 |
-| (b) Google, then Foursquare Premium on failure | $1,895, plus $18.75 / 1,000 for each call that falls back. Premium has no free tier. At a fallback share `f` of 60,000 calls, the extra cost is `f` × $1,125. | $1,895 + `f` × $1,125 |
-| (c) Parallel union of Google and Foursquare Premium | Discover hits both. $1,715 + 50,000 × $18.75 / 1,000 = $2,652.50. Detail is routed by ID prefix, so it is not doubled. It costs $180 to $187.50 depending on the split. | About $2,833 to $2,840 |
+| (b) Google, then Foursquare Premium on failure | $1,895, plus $18.75 / 1,000 for each discover call that falls back. Premium has no free tier. Detail never falls back (section 5), and a detail call on a Foursquare ID replaces a Google detail call rather than adding one. At a fallback share `f` of 50,000 discover calls, the extra cost is at most `f` × $937.50. | $1,895 + `f` × $937.50 |
+| (c) Parallel union of Google and Foursquare Premium | Discover hits both. $1,715 + 50,000 × $18.75 / 1,000 = $2,652.50. Detail is routed by ID prefix, so it is not doubled. It costs $168.75 (1,000 free on Google, 9,000 on Foursquare) to $187.50 (all on Foursquare) depending on the split. | About $2,821 to $2,840 |
 
 Two costs sit outside the table:
 
@@ -100,7 +100,7 @@ Apple would fit inside its free quota at this volume, since 60,000 calls a month
 
 ## 3. Licensing compatibility
 
-Our map is the Google Maps SDK on iOS and Android (measured, `docs/architecture.md`). That map decides most of this table.
+Our map is the Google Maps SDK on iOS and Android (measured, `google_maps_flutter` in `mobile/pubspec.yaml`). That map decides most of this table.
 
 | Provider | On our Google map | In one list with Google results | Store or cache content | Persist the provider ID | Attribution | Clause |
 |---|---|---|---|---|---|---|
@@ -125,14 +125,14 @@ Only Google and Overture permit display on our Google map. Apple and Mapbox requ
 
 This is a design only. Nothing in this section is implemented.
 
-**Identity.** The public `storeId` becomes an opaque, provider-qualified string, `{provider}:{providerStoreId}`, for example `google:ChIJ...`. A bare legacy ID resolves as `google:`, so existing favorites and deep links keep working. That is an additive rule under the `/api/v1` compatibility policy in `docs/domain.md`. `StoreReference.canonicalStoreId` from `docs/database.md` is introduced only when a persisted use case exists, and only if every source's terms allow the crosswalk.
+**Identity.** The public `storeId` becomes an opaque, provider-qualified string, `{provider}:{providerStoreId}`, for example `google:ChIJ...`. A bare legacy ID resolves to the deployment's configured provider, `google:` in production and `sample:` where `StoreDiscovery:Provider` is unset, so existing deep links and share links keep working. Changing the format of an existing field is a semantic change under the `/api/v1` compatibility policy in `docs/domain.md`, so it ships as the coordinated migration the OpenSpec proposal in section 6 describes. `StoreReference.canonicalStoreId` from `docs/database.md` is introduced only when a persisted use case exists, and only if every source's terms allow the crosswalk.
 
 **Matching** runs inside one request and is deterministic. Nothing from it is stored, because the caching policy (#43) allows no response or memory cache. Two records are the same store when they pass the candidate gate and either check 4 or checks 2 and 3:
 
 1. Candidate gate: the two locations are at most 75 m apart. This threshold is a guess. The sampling under Pending measurement tunes it.
 2. Normalized names match. Normalization folds case and full-width characters, folds Traditional and Simplified Chinese, strips punctuation, and strips branch suffixes such as 店 and 分店. A match is similarity above a threshold or containment of one name in the other.
 3. The v1 category sets intersect.
-4. An equal E.164 phone number or an equal website host is a strong match.
+4. An equal E.164 phone number is a strong match, unless more than one record in the page carries it, as a chain hotline does. An equal website host is not, because chain branches and mall tenants share one.
 
 **Ambiguous cases keep both records.** These cases are chain branches, mall tenants, shared coordinates, and renamed or moved stores. A false merge hides a real store, so it is worse than a duplicate.
 
@@ -160,6 +160,8 @@ Failure classes for option (b):
 | Detail returns 404 | Return 404. Detail never crosses providers. |
 | Missing key or configuration error | Never fall back. Fail startup or return 503. Never fall back to sample fixtures in production. |
 
+Classify a billing error and a key error by the provider's error reason, not by status code alone. Both are authorization failures, and a status code alone may not tell them apart (estimate).
+
 Rules that hold for options (b) and (c):
 
 - `GetDetailAsync` routes by the ID prefix to the provider that issued the ID.
@@ -175,7 +177,7 @@ Rules that hold for options (b) and (c):
 | Option | Coverage | Cost | Licensing | Verdict |
 |---|---|---|---|---|
 | (a) Google only | Hours, phone and website. `zh-TW` available. | $1,895 per month in the scenario | Clear, except ToS 3.2.3(g) for today's ranking, which needs legal review | **Go**, current state |
-| (b) Google with fallback | Only Foursquare could serve as the fallback, and its Taiwan coverage is unknown | Adds `f` × $1,125 and latency | Foursquare map use and commingling need legal review | **No-go now** |
+| (b) Google with fallback | Only Foursquare could serve as the fallback, and its Taiwan coverage is unknown | Adds up to `f` × $937.50 and latency | Foursquare map use and commingling need legal review | **No-go now** |
 | (c) Parallel union | Same as (b) | About 1.5 times option (a) | Blocked for Apple and Mapbox, unclear for Foursquare, Google 3.2.3(g) needs review | **No-go now** |
 
 **Keep now:**
@@ -207,7 +209,7 @@ Rules that hold for options (b) and (c):
 
 | Area | Today (measured) | Change for a go |
 |---|---|---|
-| Provider selection | `Program.cs` registers one `IStoreProvider` from `StoreDiscovery:Provider`. No registry, composite or fallback. | Register a `CompositeStoreProvider` |
+| Provider selection | `Program.cs` registers one `IStoreProvider` from `StoreDiscovery:Provider`, which defaults to the `sample` fixtures when unset. No registry, composite or fallback. | Register a `CompositeStoreProvider`. Fail startup in production when no provider is configured. |
 | Failure | `StoreProviderException` becomes 503 `DISCOVERY_PROVIDER_UNAVAILABLE`, so the API fails closed | Classify failures as in section 5 |
 | Identity | `storeId` is the raw Google place ID | Provider-qualified ID with the legacy rule. Mobile favorites, deep links, share links and map markers key on it. |
 | Attribution | `Source` is one string. `StoreDetail.Attribution` is "Google Maps". `StoreSummary` has no attribution. The navigation target is a Google Maps URI. | Attribution on each item. A navigation target for each provider. |
