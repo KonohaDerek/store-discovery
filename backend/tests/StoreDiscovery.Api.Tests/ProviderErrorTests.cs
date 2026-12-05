@@ -23,6 +23,7 @@ public sealed class ProviderErrorTests
         var body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.True(response.Headers.CacheControl!.NoStore);
         Assert.Equal("provider-test", response.Headers.GetValues("X-Correlation-ID").Single());
         Assert.Contains("DISCOVERY_PROVIDER_UNAVAILABLE", body);
         Assert.Contains("provider-test", body);
@@ -39,6 +40,7 @@ public sealed class ProviderErrorTests
         var body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.True(response.Headers.CacheControl!.NoStore);
         Assert.Contains("DISCOVERY_PROVIDER_UNAVAILABLE", body);
         Assert.DoesNotContain("provider secret", body);
     }

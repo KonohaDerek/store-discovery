@@ -28,7 +28,7 @@ A counter on the `StoreDiscovery.Api` meter. `GooglePlacesProvider` adds 1 for e
 | Tag | Values |
 |---|---|
 | `operation` | `google-discover`, `google-detail` |
-| `outcome` | `success`, `not_found`, `error` |
+| `outcome` | `success`, `not_found`, `error`, `canceled` (the caller aborted) |
 
 These are the only tags. Query text, Place IDs and coordinates never appear as labels.
 

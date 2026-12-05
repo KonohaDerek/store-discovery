@@ -145,6 +145,11 @@ public sealed class GooglePlacesProvider : IStoreProvider
         {
             throw new StoreProviderException(operation, exception);
         }
+        catch (OperationCanceledException)
+        {
+            outcome = "canceled";
+            throw;
+        }
         catch (HttpRequestException exception)
         {
             throw new StoreProviderException(operation, exception);

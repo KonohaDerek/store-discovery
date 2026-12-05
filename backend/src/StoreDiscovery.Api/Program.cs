@@ -6,6 +6,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole();
+// "Request starting" logs carry the query string, which holds the user's lat/lng.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 builder.Services
     .AddOptions<StoreDiscoveryOptions>()
     .Bind(builder.Configuration.GetSection("StoreDiscovery"))
@@ -66,6 +68,16 @@ app.Use(async (context, next) =>
         await next();
     }
 });
+app.Use(async (context, next) =>
+{
+    // Before the rate limiter so 429s and routing 405s on store paths are covered too.
+    if (context.Request.Path.StartsWithSegments("/api/v1/stores"))
+    {
+        context.Response.Headers.CacheControl = "no-store";
+    }
+
+    await next();
+});
 app.UseRateLimiter();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
@@ -75,12 +87,7 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions
 app.MapHealthChecks("/health/ready");
 app.MapGet("/api/v1/health", () => Results.Ok(new { status = "ok" }));
 var stores = app.MapGroup("/api/v1/stores")
-    .RequireRateLimiting("public-api")
-    .AddEndpointFilter(async (context, next) =>
-    {
-        context.HttpContext.Response.Headers.CacheControl = "no-store";
-        return await next(context);
-    });
+    .RequireRateLimiting("public-api");
 stores.MapGet(
     "/discover",
     async (
