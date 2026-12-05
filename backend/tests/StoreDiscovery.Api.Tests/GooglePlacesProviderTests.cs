@@ -271,13 +271,73 @@ public sealed class GooglePlacesProviderTests
         Assert.All(durations, duration => Assert.True(duration.Seconds >= 0));
     }
 
-    private static GooglePlacesProvider CreateProvider(HttpMessageHandler handler) =>
+    [Fact]
+    public async Task Slow_upstream_fails_within_the_configured_timeout()
+    {
+        var outcomes = new List<string?>();
+        using var listener = new MeterListener
+        {
+            InstrumentPublished = (instrument, listener) =>
+            {
+                if (instrument.Meter.Name == "StoreDiscovery.Api" &&
+                    instrument.Name == "storediscovery.provider.requests")
+                {
+                    listener.EnableMeasurementEvents(instrument);
+                }
+            },
+        };
+        listener.SetMeasurementEventCallback<long>((_, _, tags, _) =>
+        {
+            var tagMap = tags.ToArray().ToDictionary(tag => tag.Key, tag => tag.Value);
+            if (Equals(tagMap["operation"], "google-discover"))
+            {
+                lock (outcomes)
+                {
+                    outcomes.Add(tagMap["outcome"] as string);
+                }
+            }
+        });
+        listener.Start();
+        var provider = CreateProvider(new HangingHandler(), timeoutSeconds: 1);
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+        var exception = await Assert.ThrowsAsync<StoreProviderException>(() =>
+            provider.DiscoverAsync(
+                new DiscoveryQuery { Q = "coffee", Area = "Taipei" },
+                CancellationToken.None));
+
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(3), $"took {stopwatch.Elapsed}");
+        Assert.Equal("google-discover", exception.Operation);
+        lock (outcomes)
+        {
+            Assert.Contains("error", outcomes);
+        }
+    }
+
+    [Fact]
+    public async Task Caller_cancellation_is_not_reported_as_provider_failure()
+    {
+        var provider = CreateProvider(new HangingHandler());
+        using var caller = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+
+        var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            provider.DiscoverAsync(
+                new DiscoveryQuery { Q = "coffee", Area = "Taipei" },
+                caller.Token));
+
+        Assert.IsNotType<StoreProviderException>(exception);
+    }
+
+    private static GooglePlacesProvider CreateProvider(
+        HttpMessageHandler handler,
+        int timeoutSeconds = 5) =>
         new(
             new HttpClient(handler),
             Options.Create(new GooglePlacesOptions
             {
                 ApiKey = "test-key",
                 BaseUrl = "https://places.googleapis.com/",
+                TimeoutSeconds = timeoutSeconds,
             }));
 
     private static HttpResponseMessage JsonResponse(string json) =>
@@ -294,5 +354,16 @@ public sealed class GooglePlacesProviderTests
             HttpRequestMessage request,
             CancellationToken cancellationToken) =>
             Task.FromResult(responder(request, cancellationToken));
+    }
+
+    private sealed class HangingHandler : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            throw new InvalidOperationException("unreachable");
+        }
     }
 }

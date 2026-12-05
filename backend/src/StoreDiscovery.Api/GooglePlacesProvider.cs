@@ -34,6 +34,7 @@ public sealed class GooglePlacesProvider : IStoreProvider
         this.client = client;
         this.options = options.Value;
         this.client.BaseAddress = new Uri(this.options.BaseUrl);
+        this.client.Timeout = TimeSpan.FromSeconds(this.options.TimeoutSeconds);
     }
 
     public async Task<IReadOnlyList<StoreSummary>> DiscoverAsync(

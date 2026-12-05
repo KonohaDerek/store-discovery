@@ -10,4 +10,7 @@ public sealed class GooglePlacesOptions
 
     [Range(1, 20)]
     public int MaxResultCount { get; init; } = 10;
+
+    [Range(1, 30)]
+    public int TimeoutSeconds { get; init; } = 5;
 }
