@@ -49,6 +49,11 @@ GitHub Issues are the source of truth for execution. This document defines order
 - #41 Share links and deep links: canonical store URI, platform share action, and
   installed-app link handling are implemented, and both runners register the
   `store-discovery` scheme; device link tests remain manual.
+- #48 Natural-language discovery intent: the discovery endpoint takes an
+  optional `intent` sentence. A deterministic zh-TW/English rules parser
+  applies only the constraints the API can check and reports every other
+  phrase with a reason. A 95-case eval set runs under `dotnet test`. The
+  mobile search box sends its text as `intent` and shows the interpretation.
 
 ## Phase 0 — Foundation
 

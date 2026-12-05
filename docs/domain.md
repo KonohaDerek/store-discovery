@@ -11,6 +11,19 @@
 
 A request must contain usable discovery intent and a usable location/area.
 
+## DiscoveryIntent
+An optional one-sentence request parsed into `DiscoveryConstraints`: category,
+openNow, radiusMeters and q. Those are the only fields a request can already
+set, so the parse cannot invent a store attribute.
+
+A phrase with no normalized field behind it (kid-friendly, wifi, quiet, …), a
+time other than now, a negated phrase, an unusable distance or a conflicting
+value is reported as unsupported with a reason. It is never applied as a
+filter or guessed from other data. The parser emits only the categories both
+provider adapters map: food.cafe, food.restaurant, food.bar, food.bakery,
+health.pharmacy and retail.supermarket. A test pins this list to the Google
+nearby-search mapping.
+
 ## Normalized categories — v1
 - food.restaurant
 - food.cafe

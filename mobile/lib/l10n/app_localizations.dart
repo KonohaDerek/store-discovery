@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../api/discovery_api_client.dart';
+
 class AppLocalizations {
   const AppLocalizations(this.locale);
 
@@ -85,6 +87,12 @@ class AppLocalizations {
   String get invalidDiscoveryResponse => isChinese
       ? '探索服務回傳無效資料。'
       : 'The discovery service returned an invalid response.';
+  String get unsupportedIntent => isChinese
+      ? '無法只依這些條件搜尋，請加上店家類型或關鍵字。'
+      : 'These conditions alone cannot be searched. Add a store type or keyword.';
+  String get queryTooLong => isChinese
+      ? '搜尋內容最多 200 個字。'
+      : 'Search text must be 200 characters or fewer.';
   String get unableLoadDetails =>
       isChinese ? '無法載入店家詳細資料。' : 'Unable to load store details.';
   String get mapUnavailable => isChinese
@@ -104,6 +112,64 @@ class AppLocalizations {
   String get unknownValue => isChinese ? '未提供' : 'Not available';
 
   String meters(int value) => isChinese ? '$value 公尺' : '$value m';
+
+  static const _categoryNames = {
+    'food.cafe': ('咖啡廳', 'Cafe'),
+    'food.restaurant': ('餐廳', 'Restaurant'),
+    'food.bar': ('酒吧', 'Bar'),
+    'food.bakery': ('麵包店', 'Bakery'),
+    'health.pharmacy': ('藥局', 'Pharmacy'),
+    'retail.supermarket': ('超市', 'Supermarket'),
+  };
+
+  String categoryName(String category) {
+    final names = _categoryNames[category];
+    if (names == null) return category;
+    return isChinese ? names.$1 : names.$2;
+  }
+
+  String appliedConstraints(DiscoveryConstraints applied) {
+    final parts = [
+      if (applied.category != null) categoryName(applied.category!),
+      if (applied.openNow == true) openNow,
+      if (applied.radiusMeters != null)
+        isChinese
+            ? '${applied.radiusMeters} 公尺內'
+            : 'Within ${applied.radiusMeters} m',
+      if (applied.q != null)
+        isChinese ? '關鍵字「${applied.q}」' : 'Keyword "${applied.q}"',
+    ];
+    if (parts.isEmpty) return '';
+    return isChinese
+        ? '已套用：${parts.join(' · ')}'
+        : 'Applied: ${parts.join(' · ')}';
+  }
+
+  String unsupportedNotice(UnsupportedPhrase unsupported) {
+    final phrase = unsupported.phrase;
+    return switch (unsupported.reason) {
+      UnsupportedReason.timeWindow =>
+        isChinese
+            ? '只能查詢目前是否營業，「$phrase」未套用'
+            : 'Only open-now can be checked, so "$phrase" was not applied',
+      UnsupportedReason.negated =>
+        isChinese
+            ? '不支援否定條件，「$phrase」未套用'
+            : 'Negated conditions are not supported, so "$phrase" was not applied',
+      UnsupportedReason.unusableRadius =>
+        isChinese
+            ? '「$phrase」需要目前位置且在 1 到 50000 公尺內，未套用'
+            : '"$phrase" needs your current location and 1 to 50000 m, so it was not applied',
+      UnsupportedReason.conflicting =>
+        isChinese
+            ? '「$phrase」與其他條件衝突，未套用'
+            : '"$phrase" conflicts with another condition, so it was not applied',
+      UnsupportedReason.noFactualField || UnsupportedReason.other =>
+        isChinese
+            ? '無法依「$phrase」篩選，結果未考慮此條件'
+            : 'Cannot filter by "$phrase", so results do not account for it',
+    };
+  }
 
   String openState(String value) => switch (value) {
     'open' => isChinese ? '營業中' : 'Open',

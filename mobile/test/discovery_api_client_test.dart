@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:store_discovery/api/discovery_api_client.dart';
 
@@ -26,6 +29,104 @@ void main() {
     expect(response.items.single.openState, 'open');
     expect(response.items.single.location?.latitude, 25.0478);
     expect(response.items.single.location?.longitude, 121.5170);
+    expect(response.interpretation, isNull);
+  });
+
+  test('parses the interpretation of a discovery intent', () {
+    final response = DiscoveryResponse.fromJson({
+      'items': <Object>[],
+      'nextCursor': null,
+      'interpretation': {
+        'parser': 'rules-v1',
+        'applied': {
+          'category': 'food.cafe',
+          'openNow': true,
+          'radiusMeters': null,
+          'q': null,
+        },
+        'unsupported': [
+          {'phrase': '適合帶小孩', 'reason': 'noFactualField'},
+          {'phrase': '咖啡店或餐廳', 'reason': 'conflicting'},
+          {'phrase': '明年', 'reason': 'someFutureReason'},
+        ],
+        'fallback': 'keyword',
+      },
+    });
+
+    final interpretation = response.interpretation!;
+    expect(interpretation.parser, 'rules-v1');
+    expect(interpretation.applied.category, 'food.cafe');
+    expect(interpretation.applied.openNow, isTrue);
+    expect(interpretation.applied.radiusMeters, isNull);
+    expect(interpretation.applied.q, isNull);
+    expect(interpretation.fallback, IntentFallback.keyword);
+    expect(
+      interpretation.unsupported.map((item) => (item.phrase, item.reason)),
+      [
+        ('適合帶小孩', UnsupportedReason.noFactualField),
+        ('咖啡店或餐廳', UnsupportedReason.conflicting),
+        ('明年', UnsupportedReason.other),
+      ],
+    );
+  });
+
+  group('against a local server', () {
+    late HttpServer server;
+    late Uri lastRequest;
+    late int status;
+    late Map<String, Object?> body;
+
+    setUp(() async {
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server.listen((request) {
+        lastRequest = request.uri;
+        request.response
+          ..statusCode = status
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode(body))
+          ..close();
+      });
+    });
+
+    tearDown(() => server.close(force: true));
+
+    DiscoveryApiClient client() => DiscoveryApiClient(
+      baseUri: Uri.parse('http://${server.address.host}:${server.port}/api/v1'),
+    );
+
+    test('sends the search text as intent, not q', () async {
+      status = 200;
+      body = {'items': <Object>[], 'nextCursor': null};
+
+      await client().discover(query: '附近的咖啡店', area: 'Taipei');
+
+      expect(lastRequest.path, '/api/v1/stores/discover');
+      expect(lastRequest.queryParameters, {
+        'intent': '附近的咖啡店',
+        'area': 'Taipei',
+      });
+    });
+
+    test('maps an unsupported intent by its error code', () async {
+      status = 400;
+      body = {
+        'error': {
+          'code': 'UNSUPPORTED_DISCOVERY_INTENT',
+          'message': 'Add a store type or keyword.',
+        },
+      };
+
+      await expectLater(
+        client().discover(query: '適合帶小孩的', area: 'Taipei'),
+        throwsA(
+          isA<DiscoveryApiException>().having(
+            (error) => error.failure,
+            'failure',
+            DiscoveryFailure.unsupportedIntent,
+          ),
+        ),
+      );
+    });
   });
 
   test('parses store detail fields', () {

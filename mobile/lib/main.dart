@@ -196,6 +196,7 @@ class DiscoveryHomePage extends StatefulWidget {
 
 class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
   static const maxRecentSearches = 5;
+  static const maxQueryLength = 200;
 
   final queryController = TextEditingController();
   final categoryController = TextEditingController();
@@ -204,6 +205,11 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
   final favoriteStores = <StoreSummary>[];
   final recentSearches = <RecentSearch>[];
   List<StoreSummary> results = const [];
+  DiscoveryInterpretation? interpretation;
+  // Controls the last interpretation filled in. While a control still holds
+  // that value it is not sent as an explicit filter, so a new sentence can
+  // change it.
+  DiscoveryConstraints? prefilled;
   String? errorMessage;
   String? locationMessage;
   LocationPoint? location;
@@ -224,10 +230,18 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
   Future<void> search() async {
     final l10n = AppLocalizations.of(context);
     final query = queryController.text.trim();
-    final category = categoryController.text.trim();
+    final inferred = query.isEmpty ? null : prefilled;
+    final categoryText = categoryController.text.trim();
+    final category = categoryText == inferred?.category ? '' : categoryText;
     final radiusText = radiusController.text.trim();
     final area = areaController.text.trim();
-    final radius = radiusText.isEmpty ? null : int.tryParse(radiusText);
+    final parsedRadius = radiusText.isEmpty ? null : int.tryParse(radiusText);
+    final radius = parsedRadius == inferred?.radiusMeters ? null : parsedRadius;
+    // Turning off an open-now switch the sentence filled in sends false, so it
+    // overrides the phrase instead of being filled in again.
+    final bool? sendOpenNow = inferred?.openNow == true
+        ? (openNow ? null : false)
+        : (openNow ? true : null);
     if (widget.apiClient == null) {
       setState(() => errorMessage = l10n.searchNotConfigured);
       return;
@@ -237,8 +251,12 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
       setState(() => errorMessage = l10n.enterQueryAndArea);
       return;
     }
+    if (query.length > maxQueryLength) {
+      setState(() => errorMessage = l10n.queryTooLong);
+      return;
+    }
     if (radiusText.isNotEmpty &&
-        (radius == null || radius < 1 || radius > 50000)) {
+        (parsedRadius == null || parsedRadius < 1 || parsedRadius > 50000)) {
       setState(() => errorMessage = l10n.enterValidRadius);
       return;
     }
@@ -251,6 +269,7 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
       isLoading = true;
       errorMessage = null;
       results = const [];
+      interpretation = null;
       hasSearched = true;
     });
 
@@ -262,12 +281,26 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
         latitude: location?.latitude,
         longitude: location?.longitude,
         radiusMeters: radius,
-        openNow: openNow,
+        openNow: sendOpenNow,
       );
       if (!mounted) return;
       setState(() {
         rememberRecentSearch(query, category, area);
         results = response.items;
+        interpretation = response.interpretation;
+        final applied = response.interpretation?.applied;
+        prefilled = applied == null
+            ? null
+            : DiscoveryConstraints(
+                category: category.isEmpty ? applied.category : null,
+                openNow: sendOpenNow == null ? applied.openNow : null,
+                radiusMeters: radius == null ? applied.radiusMeters : null,
+              );
+        if (applied != null) {
+          categoryController.text = applied.category ?? '';
+          radiusController.text = applied.radiusMeters?.toString() ?? '';
+          openNow = applied.openNow ?? false;
+        }
       });
     } on DiscoveryApiException catch (error) {
       if (!mounted) return;
@@ -300,6 +333,7 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
     areaController.text = recent.area;
     radiusController.clear();
     openNow = false;
+    prefilled = null;
     location = null;
     locationMessage = null;
     await search();
@@ -523,6 +557,19 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
               child: Text(l10n.retry),
             ),
           ],
+          if (interpretation case final interpreted?) ...[
+            const SizedBox(height: 16),
+            if (l10n.appliedConstraints(interpreted.applied) case final line
+                when line.isNotEmpty)
+              Text(line),
+            ...interpreted.unsupported.map(
+              (unsupported) => ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.info_outline),
+                title: Text(l10n.unsupportedNotice(unsupported)),
+              ),
+            ),
+          ],
           ...results.map((store) => storeTile(store, l10n)),
           if (hasSearched && results.isEmpty && errorMessage == null)
             Padding(
@@ -719,6 +766,7 @@ String discoveryErrorMessage(
   DiscoveryFailure.network => l10n.noNetwork,
   DiscoveryFailure.unavailable => l10n.discoveryUnavailable,
   DiscoveryFailure.invalidResponse => l10n.invalidDiscoveryResponse,
+  DiscoveryFailure.unsupportedIntent => l10n.unsupportedIntent,
 };
 
 String locationErrorMessage(LocationException error, AppLocalizations l10n) =>

@@ -17,7 +17,7 @@ class RetryClient extends DiscoveryApiClient {
     double? latitude,
     double? longitude,
     int? radiusMeters,
-    bool openNow = false,
+    bool? openNow,
   }) async {
     attempts++;
     if (shouldFail) {

@@ -6,12 +6,13 @@ import 'package:store_discovery/main.dart';
 import 'package:store_discovery/navigation/navigation_service.dart';
 
 class FixtureDiscoveryClient extends DiscoveryApiClient {
-  FixtureDiscoveryClient({this.failDiscovery = false})
+  FixtureDiscoveryClient({this.failure, this.interpretation})
     : super(baseUri: Uri.parse('http://fixture'));
 
-  final bool failDiscovery;
+  final DiscoveryFailure? failure;
+  final DiscoveryInterpretation? interpretation;
   var searchCalls = 0;
-  String? lastQuery;
+  String? lastIntent;
   String? lastCategory;
   String? lastArea;
   int? lastRadius;
@@ -25,23 +26,21 @@ class FixtureDiscoveryClient extends DiscoveryApiClient {
     double? latitude,
     double? longitude,
     int? radiusMeters,
-    bool openNow = false,
+    bool? openNow,
   }) async {
     searchCalls++;
-    lastQuery = query;
+    lastIntent = query;
     lastCategory = category;
     lastArea = area;
     lastRadius = radiusMeters;
     lastOpenNow = openNow;
-    if (failDiscovery) {
-      throw const DiscoveryApiException(
-        DiscoveryFailure.unavailable,
-        'The discovery service is unavailable. Try again.',
-      );
+    if (failure case final failure?) {
+      throw DiscoveryApiException(failure, 'Fixture failure.');
     }
 
-    return const DiscoveryResponse(
-      items: [
+    return DiscoveryResponse(
+      interpretation: interpretation,
+      items: const [
         StoreSummary(
           storeId: 'sample-cafe-1',
           name: 'North Gate Coffee',
@@ -100,7 +99,91 @@ Future<void> reveal(WidgetTester tester, Finder finder) async {
   );
 }
 
+const kidFriendlyOpenCafe = '附近適合帶小孩、現在還有開的咖啡店';
+
+const kidFriendlyOpenCafeInterpretation = DiscoveryInterpretation(
+  parser: 'rules-v1',
+  applied: DiscoveryConstraints(category: 'food.cafe', openNow: true),
+  unsupported: [
+    UnsupportedPhrase(
+      phrase: '適合帶小孩',
+      reason: UnsupportedReason.noFactualField,
+    ),
+  ],
+);
+
 void main() {
+  testWidgets('searches a sentence and lists what it could not check', (
+    tester,
+  ) async {
+    final client = FixtureDiscoveryClient(
+      interpretation: kidFriendlyOpenCafeInterpretation,
+    );
+    await tester.pumpWidget(
+      StoreDiscoveryApp(apiClient: client, locale: const Locale('zh', 'TW')),
+    );
+
+    await tester.enterText(find.byType(TextField).first, kidFriendlyOpenCafe);
+    await tester.enterText(find.byType(TextField).last, '台北');
+    await tester.tap(find.text('搜尋'));
+    await tester.pumpAndSettle();
+
+    expect(client.lastIntent, kidFriendlyOpenCafe);
+    expect(client.lastCategory, isNull);
+    expect(client.lastOpenNow, isNull);
+    await reveal(tester, find.text('North Gate Coffee'));
+    expect(find.text('已套用：咖啡廳 · 目前營業中'), findsOneWidget);
+    expect(find.text('無法依「適合帶小孩」篩選，結果未考慮此條件'), findsOneWidget);
+    expect(find.text('North Gate Coffee'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.widgetWithText(TextField, 'food.cafe'),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    await tester.ensureVisible(find.text('搜尋'));
+    await tester.tap(find.text('搜尋'));
+    await tester.pumpAndSettle();
+
+    expect(client.searchCalls, 2);
+    expect(client.lastCategory, isNull);
+    expect(client.lastOpenNow, isNull);
+
+    await tester.ensureVisible(find.byType(Switch));
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('搜尋'));
+    await tester.tap(find.text('搜尋'));
+    await tester.pumpAndSettle();
+
+    expect(client.searchCalls, 3);
+    expect(client.lastOpenNow, isFalse);
+  });
+
+  testWidgets('asks for a store type when the sentence has none', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      StoreDiscoveryApp(
+        apiClient: FixtureDiscoveryClient(
+          failure: DiscoveryFailure.unsupportedIntent,
+        ),
+        locale: const Locale('en'),
+      ),
+    );
+
+    await searchWithManualArea(tester, 'kid friendly');
+
+    expect(
+      find.text(
+        'These conditions alone cannot be searched. '
+        'Add a store type or keyword.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('completes discovery through store detail', (tester) async {
     final navigationService = FixtureNavigationService();
     await tester.pumpWidget(
@@ -138,7 +221,9 @@ void main() {
   testWidgets('shows provider failure with a retry action', (tester) async {
     await tester.pumpWidget(
       StoreDiscoveryApp(
-        apiClient: FixtureDiscoveryClient(failDiscovery: true),
+        apiClient: FixtureDiscoveryClient(
+          failure: DiscoveryFailure.unavailable,
+        ),
         locale: const Locale('en'),
       ),
     );
@@ -163,7 +248,7 @@ void main() {
     await tester.tap(find.text('Search'));
     await tester.pumpAndSettle();
 
-    expect(client.lastQuery, isEmpty);
+    expect(client.lastIntent, isEmpty);
     expect(client.lastCategory, 'food.cafe');
     await reveal(tester, find.text('North Gate Coffee'));
     expect(find.text('North Gate Coffee'), findsOneWidget);
@@ -185,7 +270,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(client.searchCalls, 2);
-    expect(client.lastQuery, 'cafe');
+    expect(client.lastIntent, 'cafe');
     expect(client.lastArea, 'Taipei');
 
     await reveal(tester, find.text('Clear recent searches'));

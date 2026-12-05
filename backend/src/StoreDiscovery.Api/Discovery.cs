@@ -1,5 +1,7 @@
 public sealed class DiscoveryQuery
 {
+    public const int MaxRadiusMeters = 50000;
+
     public string? Q { get; set; }
     public string? Category { get; set; }
     public double? Lat { get; set; }
@@ -8,12 +10,25 @@ public sealed class DiscoveryQuery
     public bool? OpenNow { get; set; }
     public string? Area { get; set; }
     public string? Cursor { get; set; }
+    public string? Intent { get; set; }
 
     public string? ValidationError()
     {
-        if (string.IsNullOrWhiteSpace(Q) && string.IsNullOrWhiteSpace(Category))
+        if (Intent is not null && Intent.Trim().Length > DiscoveryIntent.MaxLength)
         {
-            return "q or category is required.";
+            return $"intent must be at most {DiscoveryIntent.MaxLength} characters.";
+        }
+
+        if (!string.IsNullOrWhiteSpace(Intent) && !string.IsNullOrWhiteSpace(Q))
+        {
+            return "intent and q cannot be combined.";
+        }
+
+        if (string.IsNullOrWhiteSpace(Q) &&
+            string.IsNullOrWhiteSpace(Category) &&
+            string.IsNullOrWhiteSpace(Intent))
+        {
+            return "q, category or intent is required.";
         }
 
         if (Lat.HasValue != Lng.HasValue)
@@ -34,7 +49,7 @@ public sealed class DiscoveryQuery
             return "lat or lng is outside the valid range.";
         }
 
-        if (RadiusMeters is <= 0 or > 50000)
+        if (RadiusMeters is <= 0 or > MaxRadiusMeters)
         {
             return "radiusMeters must be between 1 and 50000.";
         }
@@ -62,7 +77,8 @@ public sealed record StoreSummary(
 
 public sealed record DiscoveryResponse(
     IReadOnlyList<StoreSummary> Items,
-    string? NextCursor);
+    string? NextCursor,
+    IntentInterpretation? Interpretation = null);
 
 public sealed record StoreDetail(
     string StoreId,
