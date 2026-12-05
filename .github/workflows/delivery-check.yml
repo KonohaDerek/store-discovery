@@ -37,7 +37,7 @@ jobs:
         run: ../scripts/dependency-inventory.sh nuget > ../dependency-inventory-nuget.jsonl
       - name: Upload dependency inventory
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dependency-inventory-nuget
           path: dependency-inventory-nuget.jsonl
@@ -63,7 +63,7 @@ jobs:
         run: ../scripts/dependency-inventory.sh pub > ../dependency-inventory-pub.jsonl
       - name: Upload dependency inventory
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dependency-inventory-pub
           path: dependency-inventory-pub.jsonl
@@ -140,7 +140,7 @@ jobs:
           grep -iE 'GMS|Maps|terminat|exception|crash' "$RUNNER_TEMP/ios-diagnostics/runner.log" | tail -100 || true
       - name: Upload simulator diagnostics
         if: failure() || cancelled()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-diagnostics
           path: ${{ runner.temp }}/ios-diagnostics
@@ -215,7 +215,7 @@ jobs:
         run: PERF_ENV="github ubuntu-latest" ./scripts/load-test.sh
       - name: Upload load-test results
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: perf-results
           path: perf/results/latest.json
