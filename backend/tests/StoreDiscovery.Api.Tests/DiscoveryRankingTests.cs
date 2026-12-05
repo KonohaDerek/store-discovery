@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
+using static StoreDiscovery.Api.Tests.DiscoveryTestHelpers;
 
 namespace StoreDiscovery.Api.Tests;
 
@@ -159,13 +160,16 @@ public sealed class DiscoveryRankingTests
 
         return JsonNode.Parse(await client.GetStringAsync($"/api/v1/stores/discover?{queryString}"))!;
     }
+}
 
-    private static void AssertJson(string expected, JsonNode? actual) =>
+internal static class DiscoveryTestHelpers
+{
+    public static void AssertJson(string expected, JsonNode? actual) =>
         Assert.True(
             JsonNode.DeepEquals(JsonNode.Parse(expected), actual),
             $"Expected {expected} but got {actual?.ToJsonString()}");
 
-    private static StoreSummary Store(
+    public static StoreSummary Store(
         string storeId,
         string openState,
         int? distanceMeters,

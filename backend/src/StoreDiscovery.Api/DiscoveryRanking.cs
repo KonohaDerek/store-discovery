@@ -22,21 +22,24 @@ public static class DiscoveryRanking
     public static Ranking Current { get; } = new(RankingStrategy.OpenStateThenDistance);
 
     // Open, then unknown, then closed; within each, nearest first with an unknown distance last.
-    public static IReadOnlyList<StoreSummary> Rank(IReadOnlyList<StoreSummary> items, DiscoveryQuery query) =>
-        items
+    public static IReadOnlyList<StoreSummary> Rank(IReadOnlyList<StoreSummary> items, DiscoveryQuery query)
+    {
+        var category = query.Category?.Trim();
+        var keyword = query.Q?.Trim();
+        return items
             .OrderBy(store => OpenStateRank(store.OpenState))
             .ThenBy(store => store.DistanceMeters is null)
             .ThenBy(store => store.DistanceMeters)
             .ThenBy(store => store.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(store => store.StoreId, StringComparer.Ordinal)
-            .Select(store => store with { Reasons = Explain(store, query) })
+            .Select(store => store with { Reasons = Explain(store, category, keyword) })
             .ToArray();
+    }
 
     // Every reason value is copied from the store or the applied query, and only when the store itself shows it.
-    private static IReadOnlyList<RankingReason> Explain(StoreSummary store, DiscoveryQuery query)
+    private static IReadOnlyList<RankingReason> Explain(StoreSummary store, string? category, string? keyword)
     {
         var reasons = new List<RankingReason>();
-        var category = query.Category?.Trim();
         var matchedCategory = string.IsNullOrEmpty(category)
             ? null
             : store.Categories.FirstOrDefault(value => string.Equals(value, category, StringComparison.OrdinalIgnoreCase));
@@ -45,7 +48,6 @@ public static class DiscoveryRanking
             reasons.Add(new CategoryMatchReason(matchedCategory));
         }
 
-        var keyword = query.Q?.Trim();
         if (!string.IsNullOrEmpty(keyword) && store.Name.Contains(keyword, StringComparison.OrdinalIgnoreCase))
         {
             reasons.Add(new KeywordInNameReason(keyword));

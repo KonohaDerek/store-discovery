@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
+using static StoreDiscovery.Api.Tests.DiscoveryTestHelpers;
 
 namespace StoreDiscovery.Api.Tests;
 
@@ -207,22 +208,6 @@ public sealed class ExplanationEvaluationTests
             }));
 
     private static string Discover(string queryString) => $"/api/v1/stores/discover?{queryString}";
-
-    private static StoreSummary Store(
-        string storeId,
-        string openState,
-        int? distanceMeters,
-        string? name = null,
-        string[]? categories = null) =>
-        new(
-            storeId,
-            name ?? storeId,
-            categories ?? ["food.cafe"],
-            distanceMeters,
-            openState,
-            "Address",
-            new(25.0, 121.5),
-            "test");
 
     private sealed record Scenario(
         string QueryString,
