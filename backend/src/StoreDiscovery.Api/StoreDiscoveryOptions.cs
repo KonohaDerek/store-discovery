@@ -6,4 +6,7 @@ public sealed class StoreDiscoveryOptions
     public string ServiceName { get; init; } = "store-discovery-api";
 
     public string Provider { get; init; } = "sample";
+
+    [Range(1, int.MaxValue)]
+    public int PublicApiPermitLimit { get; init; } = 60;
 }

@@ -36,7 +36,9 @@ builder.Services.AddRateLimiter(options =>
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 60,
+                PermitLimit = context.RequestServices
+                    .GetRequiredService<IOptions<StoreDiscoveryOptions>>()
+                    .Value.PublicApiPermitLimit,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
             }));
