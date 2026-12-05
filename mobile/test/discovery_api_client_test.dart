@@ -47,6 +47,7 @@ void main() {
           'reasons': [
             {'signal': 'categoryMatch', 'category': 'food.cafe'},
             {'signal': 'preferenceMatch', 'preference': 'quiet'},
+            null,
             {'signal': 'keywordInName', 'keyword': 'coffee'},
           ],
         },

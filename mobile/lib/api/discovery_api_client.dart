@@ -299,7 +299,8 @@ class StoreSummary {
       openState: json['openState'] as String,
       location: _coordinatesFromJson(json['location']),
       reasons: (json['reasons'] as List<dynamic>? ?? const [])
-          .map((item) => RankingReason.tryParse(item as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map(RankingReason.tryParse)
           .whereType<RankingReason>()
           .toList(),
     );
