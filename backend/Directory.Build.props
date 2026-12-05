@@ -1,0 +1,6 @@
+<Project>
+  <!-- Supply-chain policy for every backend project. See docs/supply-chain.md. -->
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+</Project>
