@@ -50,11 +50,13 @@ body="$(curl --silent --show-error --fail --get \
 jq -e '
   [.items[].storeId] == ["sample-cafe-1"] and
   .interpretation.applied == {category: "food.cafe", openNow: true, radiusMeters: null, q: null} and
-  .interpretation.unsupported == [{phrase: "適合帶小孩", reason: "noFactualField"}]
+  .interpretation.unsupported == [{phrase: "適合帶小孩", reason: "noFactualField"}] and
+  .ranking == {strategy: "openStateThenDistance"} and
+  .items[0].reasons == [{signal: "categoryMatch", category: "food.cafe"}]
 ' <<<"$body" >/dev/null ||
   fail "GET /api/v1/stores/discover with intent returned '${body}'"
 grep -qi '^cache-control: no-store' "$headers" ||
   fail "GET /api/v1/stores/discover with intent lacks Cache-Control: no-store"
-echo "/api/v1/stores/discover?intent=${intent}: sample-cafe-1, unsupported 適合帶小孩 (noFactualField)"
+echo "/api/v1/stores/discover?intent=${intent}: sample-cafe-1 (categoryMatch food.cafe), openStateThenDistance, unsupported 適合帶小孩 (noFactualField)"
 
 echo "api smoke passed"

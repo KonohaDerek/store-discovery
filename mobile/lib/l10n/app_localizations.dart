@@ -122,10 +122,39 @@ class AppLocalizations {
     'retail.supermarket': ('超市', 'Supermarket'),
   };
 
-  String categoryName(String category) {
+  String categoryName(String category) =>
+      localizedCategoryName(category) ?? category;
+
+  /// Null for a category this app has no name for, such as a raw provider type.
+  String? localizedCategoryName(String category) {
     final names = _categoryNames[category];
-    if (names == null) return category;
+    if (names == null) return null;
     return isChinese ? names.$1 : names.$2;
+  }
+
+  String rankingSummary(RankingStrategy strategy) => switch (strategy) {
+    RankingStrategy.openStateThenDistance =>
+      isChinese ? '依營業中優先，再依距離由近到遠排序' : 'Open stores first, then nearest first',
+    RankingStrategy.other => '',
+  };
+
+  /// Empty when no reason can be shown. A category match without a localized
+  /// name is left out rather than showing a raw taxonomy string.
+  String reasonsLine(List<RankingReason> reasons) {
+    final parts = [
+      for (final reason in reasons)
+        ?switch (reason) {
+          CategoryMatchReason(:final category) => localizedCategoryName(
+            category,
+          ),
+          KeywordInNameReason(:final keyword) =>
+            isChinese ? '名稱含「$keyword」' : 'Name contains "$keyword"',
+        },
+    ];
+    if (parts.isEmpty) return '';
+    return isChinese
+        ? '符合：${parts.join(' · ')}'
+        : 'Matches: ${parts.join(' · ')}';
   }
 
   String appliedConstraints(DiscoveryConstraints applied) {
@@ -183,9 +212,17 @@ class AppLocalizations {
     String categories,
     String distance,
     String openState,
-  ) => isChinese
-      ? '$name，$categories，$distance，$openState'
-      : '$name, $categories, $distance, $openState';
+    String reasons,
+  ) {
+    final parts = [
+      name,
+      categories,
+      distance,
+      openState,
+      reasons,
+    ].where((part) => part.isNotEmpty);
+    return parts.join(isChinese ? '，' : ', ');
+  }
 }
 
 class AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

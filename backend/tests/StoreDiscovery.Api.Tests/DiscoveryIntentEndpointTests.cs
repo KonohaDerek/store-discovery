@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
+using static StoreDiscovery.Api.Tests.DiscoveryTestHelpers;
 
 namespace StoreDiscovery.Api.Tests;
 
@@ -36,6 +37,8 @@ public sealed class DiscoveryIntentEndpointTests
             }
             """,
             body["interpretation"]);
+        AssertJson("""[ { "signal": "categoryMatch", "category": "food.cafe" } ]""", body["items"]![0]!["reasons"]);
+        AssertJson("""{ "strategy": "openStateThenDistance" }""", body["ranking"]);
     }
 
     [Fact]
@@ -50,7 +53,7 @@ public sealed class DiscoveryIntentEndpointTests
         var items = body["items"]!.AsArray();
         Assert.NotEmpty(items);
         Assert.All(items, item => Assert.Equal(
-            ["addressSummary", "categories", "distanceMeters", "location", "name", "openState", "source", "storeId"],
+            ["addressSummary", "categories", "distanceMeters", "location", "name", "openState", "reasons", "source", "storeId"],
             item!.AsObject().Select(property => property.Key).Order(StringComparer.Ordinal)));
     }
 
@@ -168,11 +171,6 @@ public sealed class DiscoveryIntentEndpointTests
     private static string Discover(string queryString) => $"/api/v1/stores/discover?{queryString}";
 
     private static string Encode(string value) => Uri.EscapeDataString(value);
-
-    private static void AssertJson(string expected, JsonNode? actual) =>
-        Assert.True(
-            JsonNode.DeepEquals(JsonNode.Parse(expected), actual),
-            $"Expected {expected} but got {actual?.ToJsonString()}");
 
     private sealed class CountingStoreProvider : IStoreProvider
     {

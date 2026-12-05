@@ -52,6 +52,15 @@ Provider categories are adapter input, never public API categories. Unknown prov
 - distanceMeters
 - openState: open | closed | unknown
 - source
+- reasons[]: RankingReason, in discovery responses only
+
+## RankingReason
+Why a discovery result is in the list: `categoryMatch` (the store's own
+category equals the applied category) or `keywordInName` (the store's name
+contains the applied keyword). Every reason value is copied from the store or
+from the applied query, never inferred, so a reason cannot name an attribute
+the store data lacks. A discovery response also names its order once in
+`ranking.strategy`; today that is `openStateThenDistance` for every provider.
 
 ## StoreDetail
 StoreSummary plus:

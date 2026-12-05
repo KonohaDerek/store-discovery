@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
@@ -25,6 +26,20 @@ public sealed class CachingPolicyTests : IClassFixture<WebApplicationFactory<Pro
         using var response = await client.GetAsync(path);
 
         Assert.Equal(expectedStatus, response.StatusCode);
+        Assert.True(response.Headers.CacheControl!.NoStore);
+    }
+
+    [Fact]
+    public async Task Explained_discovery_responses_are_not_cacheable()
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/v1/stores/discover?category=food.cafe&area=Taipei");
+        var body = JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(body["ranking"]);
+        Assert.NotEmpty(body["items"]![0]!["reasons"]!.AsArray());
         Assert.True(response.Headers.CacheControl!.NoStore);
     }
 }

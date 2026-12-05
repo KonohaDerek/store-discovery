@@ -7,6 +7,9 @@ using Microsoft.Extensions.Options;
 
 public sealed class GooglePlacesProvider : IStoreProvider
 {
+    // Stands in for a missing displayName; it is not the store's real name.
+    public const string UnnamedPlace = "Unnamed place";
+
     private const string SearchFieldMask =
         "places.id,places.displayName,places.formattedAddress,places.location," +
         "places.types,places.currentOpeningHours.openNow," +
@@ -263,7 +266,7 @@ public sealed class GooglePlacesProvider : IStoreProvider
         var location = ToLocation(place.Location);
         return new StoreSummary(
             place.Id,
-            place.DisplayName?.Text ?? "Unnamed place",
+            place.DisplayName?.Text ?? UnnamedPlace,
             NormalizeCategories(place.Types),
             query.Lat.HasValue && query.Lng.HasValue
                 ? DistanceMeters(query.Lat.Value, query.Lng.Value, location)
@@ -279,7 +282,7 @@ public sealed class GooglePlacesProvider : IStoreProvider
         var location = ToLocation(place.Location!);
         return new StoreDetail(
             place.Id ?? string.Empty,
-            place.DisplayName?.Text ?? "Unnamed place",
+            place.DisplayName?.Text ?? UnnamedPlace,
             NormalizeCategories(place.Types),
             null,
             OpenState(place),

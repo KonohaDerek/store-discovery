@@ -127,10 +127,12 @@ class DiscoveryResponse {
     required this.items,
     this.nextCursor,
     this.interpretation,
+    this.ranking,
   });
 
   factory DiscoveryResponse.fromJson(Map<String, dynamic> json) {
     final interpretation = json['interpretation'];
+    final ranking = json['ranking'];
     return DiscoveryResponse(
       items: (json['items'] as List<dynamic>)
           .map((item) => StoreSummary.fromJson(item as Map<String, dynamic>))
@@ -139,12 +141,51 @@ class DiscoveryResponse {
       interpretation: interpretation is Map<String, dynamic>
           ? DiscoveryInterpretation.fromJson(interpretation)
           : null,
+      ranking: ranking is Map<String, dynamic>
+          ? RankingStrategy.values.asNameMap()[ranking['strategy']] ??
+                RankingStrategy.other
+          : null,
     );
   }
 
   final List<StoreSummary> items;
   final String? nextCursor;
   final DiscoveryInterpretation? interpretation;
+
+  /// How the API ordered [items]; null when the response does not say.
+  final RankingStrategy? ranking;
+}
+
+/// [other] stands for a strategy this app version does not know yet.
+enum RankingStrategy { openStateThenDistance, other }
+
+/// A source-backed fact about why a store is in the results. Each value is
+/// copied from the store or from the applied query.
+sealed class RankingReason {
+  const RankingReason();
+
+  /// Returns null for a signal this app version does not know yet.
+  static RankingReason? tryParse(Map<String, dynamic> json) {
+    return switch (json) {
+      {'signal': 'categoryMatch', 'category': final String category} =>
+        CategoryMatchReason(category),
+      {'signal': 'keywordInName', 'keyword': final String keyword} =>
+        KeywordInNameReason(keyword),
+      _ => null,
+    };
+  }
+}
+
+class CategoryMatchReason extends RankingReason {
+  const CategoryMatchReason(this.category);
+
+  final String category;
+}
+
+class KeywordInNameReason extends RankingReason {
+  const KeywordInNameReason(this.keyword);
+
+  final String keyword;
 }
 
 class DiscoveryConstraints {
@@ -245,6 +286,7 @@ class StoreSummary {
     required this.addressSummary,
     required this.openState,
     this.location,
+    this.reasons = const [],
   });
 
   factory StoreSummary.fromJson(Map<String, dynamic> json) {
@@ -256,6 +298,11 @@ class StoreSummary {
       addressSummary: json['addressSummary'] as String,
       openState: json['openState'] as String,
       location: _coordinatesFromJson(json['location']),
+      reasons: (json['reasons'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(RankingReason.tryParse)
+          .whereType<RankingReason>()
+          .toList(),
     );
   }
 
@@ -266,6 +313,7 @@ class StoreSummary {
   final String addressSummary;
   final String openState;
   final StoreCoordinates? location;
+  final List<RankingReason> reasons;
 }
 
 class StoreDetail {
