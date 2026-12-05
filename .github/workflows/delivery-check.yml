@@ -34,6 +34,17 @@ jobs:
           dotnet test StoreDiscovery.sln --configuration Release --no-build
           --verbosity normal
 
+  devcontainer:
+    name: API starts in DevContainer
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build DevContainer image
+        run: docker compose build workspace
+      - name: Start API and check health
+        run: docker compose run --rm workspace ./scripts/api-smoke.sh
+
   mobile:
     name: Mobile analyze, test, and debug APK build
     runs-on: ubuntu-latest
