@@ -205,16 +205,14 @@ public sealed partial class RuleDiscoveryIntentParser : IDiscoveryIntentParser
         var keywords = tokens.Where(token => token.Kind == Kind.Residue && IsActive(token)).ToList();
         var hasKeyword = keywords.Count > 0;
         string? category = null;
-        if (!hasKeyword && categories.Count > 0)
+        if (categories.Select(token => token.Category).Distinct().Count() > 1)
         {
-            if (categories.Select(token => token.Category).Distinct().Count() > 1)
-            {
-                categories.ForEach(token => reasons[token] = UnsupportedReason.Conflicting);
-            }
-            else
-            {
-                category = categories[0].Category;
-            }
+            categories.ForEach(token => reasons[token] = UnsupportedReason.Conflicting);
+            categories.Clear();
+        }
+        else if (!hasKeyword && categories.Count > 0)
+        {
+            category = categories[0].Category;
         }
 
         var distances = tokens.Where(token => token.Kind == Kind.Distance && IsActive(token)).ToList();
