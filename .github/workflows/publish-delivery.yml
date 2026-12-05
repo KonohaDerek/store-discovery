@@ -36,6 +36,18 @@ jobs:
             store-discovery:delivery
           curl --fail --retry 20 --retry-delay 2 \
             http://127.0.0.1:18080/health/live
+      # Scan before the push, so no published image skips the scan. This is
+      # the amd64 build; the arm64 image shares its packages but is not
+      # scanned separately (see docs/supply-chain.md).
+      - name: Scan container image
+        run: ./scripts/trivy-scan.sh image store-discovery:delivery
+      - name: Write container SBOM
+        run: ./scripts/trivy-scan.sh sbom store-discovery:delivery sbom-image.cdx.json
+      - name: Upload container SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-image
+          path: sbom-image.cdx.json
       - name: Log in to GHCR
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -113,6 +125,11 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: store-discovery-apk
+          path: release-assets
+      - name: Download container SBOM
+        uses: actions/download-artifact@v4
+        with:
+          name: sbom-image
           path: release-assets
       - name: Write delivery manifest
         env:

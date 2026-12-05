@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/devcontainers/dotnet:10.0-noble
+FROM mcr.microsoft.com/devcontainers/dotnet:10.0-noble@sha256:ee465314bed09435fa73562cb9339128ab026e655bddec82f1680b81672907ba
 
 # The base image carries the .NET SDK for backend/. The layers below add the
 # mobile toolchain for mobile/. Build and run both here, never on the Mac host.
