@@ -49,7 +49,7 @@ for attempt in 1 2; do
   if [ "$status" -ne 137 ] || [ "$elapsed" -lt "$attempt_seconds" ]; then
     exit "$status"
   fi
-  if grep -E '^[0-9]+:[0-9]{2} \+[0-9]+' "$log" | grep -qv ': loading '; then
+  if awk '/^[0-9]+:[0-9][0-9] \+[0-9]+/ && !/: loading / { found = 1; exit } END { exit !found }' "$log"; then
     echo "::error file=mobile/$test_file::A test started and did not finish within ${attempt_seconds}s on attempt $attempt."
     exit 1
   fi
