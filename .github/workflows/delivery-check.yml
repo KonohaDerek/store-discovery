@@ -227,7 +227,8 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # Trivy marks its vulnerability DB stale after about a day, so a daily
-      # key lets later runs that day skip the download.
+      # key lets later runs that day skip the download. The restore key
+      # carries the Trivy tarball over from the day before.
       - name: Compute cache date
         id: date
         run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
@@ -236,6 +237,7 @@ jobs:
         with:
           path: .trivy
           key: trivy-${{ runner.os }}-${{ steps.date.outputs.date }}
+          restore-keys: trivy-${{ runner.os }}-
       - name: Scan NuGet and pub lockfiles
         run: ./scripts/trivy-scan.sh fs
 

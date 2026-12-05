@@ -1,5 +1,12 @@
 {
-  "allowed": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib"],
+  "allowed": [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib"
+  ],
   "exceptions": [
     {
       "ecosystem": "nuget",
@@ -27,6 +34,13 @@
       "name": "gsettings",
       "license": "MPL-2.0",
       "reason": "Pulled in by geolocator_linux. File-level copyleft, used unmodified, and not in the Android or iOS build.",
+      "expires": "2027-06-30"
+    },
+    {
+      "ecosystem": "pub",
+      "name": "sky_engine",
+      "license": "UNKNOWN",
+      "reason": "Flutter engine notices: about 1,600 bundled third-party licenses in one file. The only flagged text is the permissive Boost Software License 1.0, and no GPL text appears.",
       "expires": "2027-06-30"
     }
   ]

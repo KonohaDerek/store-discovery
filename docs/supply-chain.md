@@ -31,8 +31,10 @@ per package and exits 1 on any license the policy does not allow:
 
 NuGet licenses come from the SPDX expression in each nuspec. pub licenses
 come from matching the package's `LICENSE` text against fixed signatures, and
-Flutter SDK packages use the SDK's BSD-3-Clause license. Anything else is
-`UNKNOWN`.
+Flutter SDK packages use the SDK's BSD-3-Clause license. A `LICENSE` that
+mentions the GPL, LGPL, AGPL or Boost license anywhere is `UNKNOWN`, so a
+combined file cannot pass on its MIT paragraph. Anything else unmatched is
+`UNKNOWN` too.
 
 The `backend` and `mobile` CI jobs run it and upload the result as the
 `dependency-inventory-nuget` and `dependency-inventory-pub` artifacts.
@@ -76,6 +78,12 @@ Each release carries `sbom-image.cdx.json`, a CycloneDX SBOM of the image.
 An accepted vulnerability goes in `.trivyignore.yaml` with its `id`, a
 `statement` saying why it is accepted, and `expired_at`. It fails the scan
 again after that date.
+
+`.trivyignore.yaml` does not reach NuGetAudit, which fails every
+`dotnet restore`, the Docker build included. To accept a NuGet advisory, add
+`<NuGetAuditSuppress Include="<advisory URL>" />` in an `ItemGroup` of
+`backend/Directory.Build.props`, with a comment giving the reason and a
+review date, and remove it once a fixed version is out.
 
 ## Cadence
 

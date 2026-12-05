@@ -12,3 +12,4 @@ tests
 .dart_tool
 build
 coverage
+.trivy
