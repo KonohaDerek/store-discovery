@@ -67,6 +67,9 @@ GitHub Issues are the source of truth for execution. This document defines order
   a test-enforced mobile event schema with no location or free text, and
   backend discovery outcome and provider latency metrics. Nothing leaves the
   device or API yet. See [analytics.md](analytics.md).
+- #52 Performance budgets: route, provider and mobile startup budgets, a 5 s
+  Google Places timeout, and a k6 load test that fails CI when API overhead
+  breaks its ceiling. See [performance.md](performance.md).
 
 ## Phase 0 — Foundation
 

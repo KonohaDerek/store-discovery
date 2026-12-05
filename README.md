@@ -61,6 +61,11 @@ dotnet test backend/StoreDiscovery.sln --configuration Release
 ./scripts/api-smoke.sh
 ```
 
+Run `./scripts/load-test.sh` on the host after `brew install k6`, because the
+DevContainer has no k6. It fails when API overhead breaks a ceiling in
+`perf/budgets.json`. See
+[docs/performance.md](docs/performance.md) for the budgets and the baseline.
+
 Start the API from the DevContainer. The compose file publishes port 8080 to the
 host; set `API_HOST_PORT` before starting the container if 8080 is taken:
 

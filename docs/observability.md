@@ -14,12 +14,26 @@ Structured logs with:
 Do not log provider credentials or precise user coordinates.
 
 ## Metrics
-Initial metrics:
-- HTTP request count/latency/error rate
-- discovery request count
-- empty-result rate
-- provider request count/latency/error rate
-- provider timeout/rate-limit count
+No exporter is wired yet, so every instrument below stays in the process. Read
+them live with `dotnet-counters`, as [analytics.md](analytics.md) describes.
+
+Implemented:
+
+- `http.server.request.duration`, built into ASP.NET Core and tagged with
+  `http.route`. It gives HTTP request count, latency and error rate, and it is
+  the production source for the route budgets in
+  [performance.md](performance.md).
+- `storediscovery.provider.requests` and `storediscovery.provider.duration`,
+  described below. The duration histogram is the production source for the
+  provider budgets.
+- `storediscovery.discovery.requests`, described below. It gives the discovery
+  request count and the empty-result rate.
+
+Planned:
+
+- A metrics exporter and dashboard.
+- Provider rate-limit (HTTP 429 from Google) count. A provider timeout is
+  counted today as `outcome=error`, and it is not told apart from other errors.
 
 ### `storediscovery.provider.requests`
 
@@ -32,11 +46,11 @@ A counter on the `StoreDiscovery.Api` meter. `GooglePlacesProvider` adds 1 for e
 
 These are the only tags. Query text, Place IDs and coordinates never appear as labels.
 
-The API has no provider cache, so every store request served by Google makes its own upstream request. This counter is the baseline any future cache is measured against.
+Every store request served by Google makes its own upstream request, because the [provider caching policy](architecture.md#provider-caching-policy) allows no response cache.
 
 ### `storediscovery.provider.duration`
 
-A histogram on the `StoreDiscovery.Api` meter, in seconds. `GooglePlacesProvider` records the elapsed time of each upstream attempt counted by `storediscovery.provider.requests`, with the same `operation` and `outcome` tags and no others.
+A histogram on the `StoreDiscovery.Api` meter, in seconds. `GooglePlacesProvider` records the elapsed time of each upstream attempt counted by `storediscovery.provider.requests`, with the same `operation` and `outcome` tags and no others. `GooglePlaces:TimeoutSeconds` (default 5) caps each attempt, so a hung upstream shows up as an `error` sample of about 5 s.
 
 ### `storediscovery.discovery.requests`
 
