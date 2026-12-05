@@ -7,7 +7,9 @@ This is an initial product contract, not yet bound to a specific backend framewo
 ## GET /stores/discover
 
 Query parameters:
-- `q`: optional free-text intent
+- `q`: optional keyword
+- `intent`: optional one-sentence request in zh-TW or English, at most 200
+  characters, and never combined with `q`. See [Discovery intent](#discovery-intent).
 - `category`: optional normalized category
 - `lat`, `lng`: coordinates when location-based
 - `radiusMeters`: bounded search radius
@@ -16,7 +18,7 @@ Query parameters:
 - `area`: manual area alternative
 - `cursor`: optional pagination cursor
 
-At least a discovery intent and usable location/area must be supplied.
+At least one of `q`, `category` or `intent`, plus usable location/area, must be supplied.
 
 ### Response
 
@@ -34,9 +36,57 @@ At least a discovery intent and usable location/area must be supplied.
       "source": "provider"
     }
   ],
-  "nextCursor": null
+  "nextCursor": null,
+  "interpretation": null
 }
 ```
+
+`interpretation` is `null` unless the request had an `intent`.
+
+### Discovery intent
+
+A deterministic local rules parser (`rules-v1`) turns `intent` into the same
+fields a structured request uses. It never calls a model or a paid service.
+The response says what it applied and lists every phrase it could not check.
+
+`GET /api/v1/stores/discover?intent=附近適合帶小孩、現在還有開的咖啡店&lat=25.0478&lng=121.5170`
+
+```json
+{
+  "items": [ { "storeId": "sample-cafe-1", "...": "StoreSummary fields only" } ],
+  "nextCursor": null,
+  "interpretation": {
+    "parser": "rules-v1",
+    "applied": { "category": "food.cafe", "openNow": true, "radiusMeters": null, "q": null },
+    "unsupported": [ { "phrase": "適合帶小孩", "reason": "noFactualField" } ],
+    "fallback": "none"
+  }
+}
+```
+
+- `applied` holds the values sent to the provider, in the shape of the query
+  params. A client can reuse it as a plain structured request.
+- Explicit `category`, `openNow` and `radiusMeters` params win over parsed
+  values. The parser only fills gaps.
+- Location is never read from the text. `lat`/`lng` or `area` stays required,
+  and `附近`/`nearby` adds no constraint because results already rank by distance.
+- `applied.radiusMeters` means the same as the structured `radiusMeters` param.
+  Nearby search and the sample provider enforce it. Google text search uses it
+  only as a location bias, so it is not a strict guarantee there.
+- `fallback` is `keyword` when no phrase was recognized. The whole trimmed
+  text is then sent as `q`, as a plain keyword search would. Otherwise it is `none`.
+
+`unsupported[].reason` is one of:
+
+| Reason | Meaning |
+| --- | --- |
+| `noFactualField` | No normalized store field backs it, such as kid-friendly, wifi, 插座, 不限時, quiet, pet-friendly, cheap, highly rated, parking, vegetarian or accessible. |
+| `timeWindow` | A time other than now, such as 明天, 今晚, 週末, 24小時, tomorrow or tonight. Any open-now phrase in the same text is reported too and not applied, because `openNow` only means now. |
+| `negated` | The phrase follows a negator (不, 不要, 不一定, 沒有, 非, 無, not, no, without, …) in the same clause. It is not applied, inverted or guessed. |
+| `unusableRadius` | The distance has no `lat`/`lng` to apply to, or falls outside 1–50000 m. |
+| `conflicting` | The text names two different categories or two different radii. Neither value is applied. |
+
+A phrase in this list never filters the results.
 
 ## GET /stores/{storeId}
 
@@ -55,3 +105,12 @@ Returns normalized store detail including address, hours, contact fields, websit
 ```
 
 Provider-specific errors must not leak directly to mobile clients.
+
+| Code | Status | When |
+| --- | --- | --- |
+| `INVALID_DISCOVERY_QUERY` | 400 | Missing or invalid params, an `intent` over 200 characters, or `intent` together with `q`. |
+| `UNSUPPORTED_DISCOVERY_INTENT` | 400 | The `intent` leaves neither a store type nor a keyword, for example `適合帶小孩的`. Message: "Add a store type or keyword." |
+| `STORE_NOT_FOUND` | 404 | No store has the requested `storeId`. |
+| `DISCOVERY_PROVIDER_UNAVAILABLE` | 503 | The store provider failed. |
+
+The API never logs or stores the `intent` text, because it can name a place.
