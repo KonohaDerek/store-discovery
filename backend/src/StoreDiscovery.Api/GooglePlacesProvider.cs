@@ -214,9 +214,7 @@ public sealed class GooglePlacesProvider : IStoreProvider
     private object BuildTextRequest(DiscoveryQuery query)
     {
         var text = string.IsNullOrWhiteSpace(query.Q)
-            ? Categories.TryGetValue(query.Category!.Trim(), out var category)
-                ? category.Text
-                : query.Category.Trim()
+            ? FindCategory(query.Category!)?.Text ?? query.Category!.Trim()
             : query.Q.Trim();
         if (!query.Lat.HasValue && !string.IsNullOrWhiteSpace(query.Area))
         {
@@ -280,13 +278,16 @@ public sealed class GooglePlacesProvider : IStoreProvider
             return null;
         }
 
-        var category = query.Category.Trim();
-        if (CategoriesByNearbyType.TryGetValue(category, out var normalized))
-        {
-            category = normalized;
-        }
+        return FindCategory(query.Category)?.NearbyType;
+    }
 
-        return Categories.TryGetValue(category, out var row) ? row.NearbyType : null;
+    // Accepts a normalized category or a bare Google nearby type such as "cafe".
+    private static (string? NearbyType, string Text)? FindCategory(string category)
+    {
+        var key = category.Trim();
+        return Categories.TryGetValue(CategoriesByNearbyType.GetValueOrDefault(key, key), out var row)
+            ? row
+            : null;
     }
 
     private static StoreSummary? ToSummary(GooglePlace place, DiscoveryQuery query)
