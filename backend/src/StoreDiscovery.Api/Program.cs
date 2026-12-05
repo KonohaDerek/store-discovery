@@ -74,8 +74,15 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions
 });
 app.MapHealthChecks("/health/ready");
 app.MapGet("/api/v1/health", () => Results.Ok(new { status = "ok" }));
-app.MapGet(
-    "/api/v1/stores/discover",
+var stores = app.MapGroup("/api/v1/stores")
+    .RequireRateLimiting("public-api")
+    .AddEndpointFilter(async (context, next) =>
+    {
+        context.HttpContext.Response.Headers.CacheControl = "no-store";
+        return await next(context);
+    });
+stores.MapGet(
+    "/discover",
     async (
         [AsParameters] DiscoveryQuery query,
         IStoreProvider provider,
@@ -101,10 +108,9 @@ app.MapGet(
         {
             return ProviderUnavailable(context, logger, exception);
         }
-    })
-    .RequireRateLimiting("public-api");
-app.MapGet(
-    "/api/v1/stores/{storeId}",
+    });
+stores.MapGet(
+    "/{storeId}",
     async (
         string storeId,
         IStoreProvider provider,
@@ -126,8 +132,7 @@ app.MapGet(
         {
             return ProviderUnavailable(context, logger, exception);
         }
-    })
-    .RequireRateLimiting("public-api");
+    });
 
 app.Run();
 
