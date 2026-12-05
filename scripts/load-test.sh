@@ -18,6 +18,8 @@ results="${PERF_RESULTS:-perf/results/latest.json}"
 mkdir -p "$(dirname "$results")"
 results="$(cd "$(dirname "$results")" && pwd)/$(basename "$results")"
 log="$(mktemp)"
+api_pid=""
+trap '[[ -n "$api_pid" ]] && { kill "$api_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true; }; rm -f "$log"' EXIT
 
 fail() {
   echo "$1; API log:" >&2
@@ -39,11 +41,10 @@ ASPNETCORE_HTTP_PORTS="$port" \
   dotnet run --project backend/src/StoreDiscovery.Api \
   --configuration Release --no-build > "$log" 2>&1 &
 api_pid=$!
-trap 'kill "$api_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true; rm -f "$log"' EXIT
 
 for _ in $(seq 60); do
   kill -0 "$api_pid" 2>/dev/null || fail "API exited before it became reachable"
-  curl --silent --output /dev/null "${base_url}/health/live" && break
+  curl --silent --fail --output /dev/null "${base_url}/health/live" && break
   sleep 1
 done
 curl --silent --fail --output /dev/null "${base_url}/health/live" ||

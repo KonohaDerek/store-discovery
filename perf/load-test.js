@@ -17,7 +17,7 @@ const requests = {
 
 const thresholds = {
   'http_req_failed{scenario:load}': [`rate<${budgets.maxErrorRate}`],
-  'checks{scenario:load}': ['rate>0.999'],
+  'checks{scenario:load}': [`rate>${1 - budgets.maxErrorRate}`],
   dropped_iterations: ['count==0'],
 };
 for (const name of routeNames) {
@@ -69,7 +69,9 @@ export default function () {
   check(res, {
     'status is 200': (r) => r.status === 200,
     'body is JSON': () => body !== null,
-    ...(name === 'discover' && { 'discover returns items': () => body !== null && body.items.length > 0 }),
+    ...(name === 'discover' && {
+      'discover returns items': () => body !== null && Array.isArray(body.items) && body.items.length > 0,
+    }),
   });
 }
 

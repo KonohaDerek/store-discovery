@@ -6,7 +6,7 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 device="${DEVICE:?set DEVICE to a flutter device id from 'flutter devices'}"
-budgets="${PERF_BUDGETS:-$repo_root/perf/budgets.json}"
+budgets="$(cd "$(dirname "${PERF_BUDGETS:-$repo_root/perf/budgets.json}")" && pwd)/$(basename "${PERF_BUDGETS:-$repo_root/perf/budgets.json}")"
 runs=3
 app_id=tw.konoha.store_discovery
 
