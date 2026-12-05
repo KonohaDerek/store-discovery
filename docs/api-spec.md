@@ -20,6 +20,12 @@ Query parameters:
 
 At least one of `q`, `category` or `intent`, plus usable location/area, must be supplied.
 
+With Google, a category and no `q` goes to nearby search when the category has a
+Google type and `lat`/`lng` are given. Otherwise it goes to text search, which
+sends the category's English place word, plus `in <area>` when only `area` is
+given: `category=food.cafe&area=台北` sends `cafe in 台北`, never `food.cafe`.
+A category the adapter does not know is sent unchanged.
+
 ### Response
 
 ```json

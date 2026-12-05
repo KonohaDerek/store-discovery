@@ -43,6 +43,10 @@ nearby-search mapping.
 
 Provider categories are adapter input, never public API categories. Unknown provider types map to the closest accepted category only when deterministic; otherwise `other`.
 
+The Google adapter keeps one table from each normalized category to its Google
+nearby type, when it has one, and its English text-search word. Nearby routing,
+the text query and mapping Google types back to categories all read that table.
+
 ## StoreSummary
 - storeId: opaque Store Discovery identifier/reference
 - name
