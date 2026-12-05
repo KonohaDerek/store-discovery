@@ -1,0 +1,29 @@
+name: Weekly supply-chain scan
+
+# New advisories land without any code change. This rescans main's
+# lockfiles and the delivery image each week, and a failed run emails the
+# repository owner through GitHub's workflow failure notice.
+on:
+  schedule:
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Rescan lockfiles and container image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Scan NuGet and pub lockfiles
+        run: ./scripts/trivy-scan.sh fs
+      - name: Build container
+        id: build
+        if: ${{ !cancelled() }}
+        run: docker build --tag store-discovery:weekly .
+      - name: Scan container image
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: ./scripts/trivy-scan.sh image store-discovery:weekly

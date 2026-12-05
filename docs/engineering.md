@@ -30,6 +30,7 @@ A PR must:
 - No live paid provider dependency in default tests
 - Observability added for new external/service boundaries
 - Security/privacy impact reviewed
+- No new dependency outside the license allowlist in [supply-chain.md](supply-chain.md), and lockfiles committed with any manifest change
 - Documentation updated
 
 ## Toolchains

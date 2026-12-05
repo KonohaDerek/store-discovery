@@ -21,6 +21,9 @@
 - Local/CI/staging/production secrets are injected externally.
 - Mobile applications must not contain privileged backend/provider secrets.
 
+## Dependencies
+- Dependencies are pinned, scanned for known vulnerabilities and checked against a license allowlist in CI. See [supply-chain.md](supply-chain.md) for the policy, exceptions and fix deadlines.
+
 ## Provider data
 - Follow provider attribution, caching, storage and display terms.
 - Google Places content must not be mirrored into an internal place database.

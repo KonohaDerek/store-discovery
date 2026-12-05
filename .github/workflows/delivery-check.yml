@@ -19,13 +19,13 @@ jobs:
         working-directory: backend
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: 10.0.x
       - name: Restore
-        run: dotnet restore StoreDiscovery.sln
+        run: dotnet restore StoreDiscovery.sln --locked-mode
       - name: Build
         run: >
           dotnet build StoreDiscovery.sln --configuration Release --no-restore
@@ -33,6 +33,14 @@ jobs:
         run: >
           dotnet test StoreDiscovery.sln --configuration Release --no-build
           --verbosity normal
+      - name: Check dependency licenses
+        run: ../scripts/dependency-inventory.sh nuget > ../dependency-inventory-nuget.jsonl
+      - name: Upload dependency inventory
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dependency-inventory-nuget
+          path: dependency-inventory-nuget.jsonl
 
   mobile:
     name: Mobile analyze, test, and debug APK build
@@ -42,15 +50,23 @@ jobs:
         working-directory: mobile
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: 3.47.6
           channel: stable
           cache: true
       - name: Get dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
+      - name: Check dependency licenses
+        run: ../scripts/dependency-inventory.sh pub > ../dependency-inventory-pub.jsonl
+      - name: Upload dependency inventory
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dependency-inventory-pub
+          path: dependency-inventory-pub.jsonl
       - name: Check formatting
         run: >
           dart format --output=none --set-exit-if-changed
@@ -77,15 +93,15 @@ jobs:
         working-directory: mobile
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: 3.47.6
           channel: stable
           cache: true
       - name: Get dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
       - name: Build iOS app for the simulator
         run: flutter build ios --simulator --no-codesign --no-pub
       # No Secrets.xcconfig exists in CI, so the app runs with an empty Maps
@@ -124,7 +140,7 @@ jobs:
           grep -iE 'GMS|Maps|terminat|exception|crash' "$RUNNER_TEMP/ios-diagnostics/runner.log" | tail -100 || true
       - name: Upload simulator diagnostics
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ios-diagnostics
           path: ${{ runner.temp }}/ios-diagnostics
@@ -134,7 +150,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
@@ -142,14 +158,14 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: 3.47.6
           channel: stable
           cache: true
       - name: Get dependencies
         working-directory: mobile
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
       - name: Build debug APK
         working-directory: mobile
         run: flutter build apk --debug --no-pub
@@ -157,7 +173,7 @@ jobs:
       # line fails the step and cd would not carry over. The deep-link check
       # runs before flutter test, which uninstalls the app when it finishes.
       - name: Run launch test and resolve the deep link
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
           arch: x86_64
@@ -174,7 +190,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Build DevContainer image
         run: docker compose build workspace
       # The image runs as vscode (uid 1000), and the runner's checkout belongs
@@ -187,26 +203,47 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: 10.0.x
       - name: Set up k6
-        uses: grafana/setup-k6-action@v1
+        uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
       # k6 exits 99 when a route breaks its ceiling in perf/budgets.json.
       - name: Run load test against the sample provider
         run: PERF_ENV="github ubuntu-latest" ./scripts/load-test.sh
       - name: Upload load-test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: perf-results
           path: perf/results/latest.json
 
+  supply-chain:
+    name: Lockfile vulnerability scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # Trivy marks its vulnerability DB stale after about a day, so a daily
+      # key lets later runs that day skip the download. The restore key
+      # carries the Trivy tarball over from the day before.
+      - name: Compute cache date
+        id: date
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - name: Cache Trivy and its vulnerability DB
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .trivy
+          key: trivy-${{ runner.os }}-${{ steps.date.outputs.date }}
+          restore-keys: trivy-${{ runner.os }}-
+      - name: Scan NuGet and pub lockfiles
+        run: ./scripts/trivy-scan.sh fs
+
   gate:
     name: CI gate
-    needs: [backend, mobile, mobile-ios, mobile-emulator, devcontainer-api, performance]
+    needs: [backend, mobile, mobile-ios, mobile-emulator, devcontainer-api, performance, supply-chain]
     if: always()
     runs-on: ubuntu-latest
     steps:
