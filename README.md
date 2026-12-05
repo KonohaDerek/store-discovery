@@ -58,6 +58,15 @@ cd ..
 scripts/mobile-runner-check.sh
 dotnet build backend/StoreDiscovery.sln --configuration Release
 dotnet test backend/StoreDiscovery.sln --configuration Release
+./scripts/api-smoke.sh
+```
+
+Start the API from the DevContainer. The compose file publishes port 8080 to the
+host; set `API_HOST_PORT` before starting the container if 8080 is taken:
+
+```bash
+dotnet run --project backend/src/StoreDiscovery.Api
+curl http://127.0.0.1:8080/health/live
 ```
 
 Without VS Code, run each command with
@@ -74,7 +83,7 @@ on the Mac host, as do signing and distribution. Supply the backend URL
 explicitly when running the app:
 
 ```bash
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5000/api/v1
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1
 ```
 
 ## Agent development flow

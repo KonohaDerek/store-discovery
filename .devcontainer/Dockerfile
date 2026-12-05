@@ -1,9 +1,11 @@
-FROM mcr.microsoft.com/devcontainers/base:ubuntu-24.04
+FROM mcr.microsoft.com/devcontainers/dotnet:10.0-noble
 
-# Mobile toolchain for mobile/. Build and run it here, never on the Mac host.
+# The base image carries the .NET SDK for backend/. The layers below add the
+# mobile toolchain for mobile/. Build and run both here, never on the Mac host.
 # The image is linux/amd64 because Android build-tools and aapt2 ship
-# x86_64 Linux binaries only. The base stays on 24.04: under Rosetta,
-# GNU tar from 26.04 fails every extract with "Function not implemented".
+# x86_64 Linux binaries only. The base is the noble (24.04) tag, not dotnet:10.0
+# (26.04): under Rosetta, GNU tar from 26.04 fails every extract with
+# "Function not implemented".
 # Bump these pins together with CI's flutter-version.
 ARG FLUTTER_VERSION=3.47.6
 ARG FLUTTER_SHA256=f1631b9c2c8b3529323db412b0d1beacf4a748f8783b0d7cf599a8fd5f461675

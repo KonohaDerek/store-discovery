@@ -169,9 +169,22 @@ jobs:
             adb shell cmd package resolve-activity -a android.intent.action.VIEW -d store-discovery://store/sample-1 | grep -q tw.konoha.store_discovery
             flutter test integration_test
 
+  devcontainer-api:
+    name: API starts in DevContainer
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build DevContainer image
+        run: docker compose build workspace
+      # The image runs as vscode (uid 1000), and the runner's checkout belongs
+      # to another uid, so dotnet run could not write backend/ bin and obj.
+      - name: Smoke-test API health endpoints
+        run: docker compose run --rm --user root workspace ./scripts/api-smoke.sh
+
   gate:
     name: CI gate
-    needs: [backend, mobile, mobile-ios, mobile-emulator]
+    needs: [backend, mobile, mobile-ios, mobile-emulator, devcontainer-api]
     if: always()
     runs-on: ubuntu-latest
     steps:
