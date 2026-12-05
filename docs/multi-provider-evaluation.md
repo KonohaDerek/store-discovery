@@ -125,7 +125,7 @@ Only Google and Overture permit display on our Google map. Apple and Mapbox requ
 
 This is a design only. Nothing in this section is implemented.
 
-**Identity.** The public `storeId` becomes an opaque, provider-qualified string, `{provider}:{providerStoreId}`, for example `google:ChIJ...`. A bare legacy ID resolves to the deployment's configured provider, `google:` in production and `sample:` where `StoreDiscovery:Provider` is unset, so existing deep links and share links keep working. Changing the format of an existing field is a semantic change under the `/api/v1` compatibility policy in `docs/domain.md`, so it ships as the coordinated migration the OpenSpec proposal in section 6 describes. `StoreReference.canonicalStoreId` from `docs/database.md` is introduced only when a persisted use case exists, and only if every source's terms allow the crosswalk.
+**Identity.** The public `storeId` becomes an opaque, provider-qualified string, `{provider}:{providerStoreId}`, for example `google:ChIJ...`. A bare legacy ID resolves against the provider that issued legacy IDs in that deployment, so existing deep links and share links keep working. That is `sample:` where `StoreDiscovery:Provider` is unset (measured, `Program.cs`) and `google:` where it is set to Google. Which provider production runs is a deployment fact this repository does not record (unverified). Changing the format of an existing field is a semantic change under the `/api/v1` compatibility policy in `docs/domain.md`, so it ships as the coordinated migration the OpenSpec proposal in section 6 describes. `StoreReference.canonicalStoreId` from `docs/database.md` is introduced only when a persisted use case exists, and only if every source's terms allow the crosswalk.
 
 **Matching** runs inside one request and is deterministic. Nothing from it is stored, because the caching policy (#43) allows no response or memory cache. Two records are the same store when they pass the candidate gate and either check 4 or checks 2 and 3:
 
@@ -136,7 +136,7 @@ This is a design only. Nothing in this section is implemented.
 
 **Ambiguous cases keep both records.** These cases are chain branches, mall tenants, shared coordinates, and renamed or moved stores. A false merge hides a real store, so it is worse than a duplicate.
 
-**Merge rule.** The record from the higher-precedence provider wins whole. No fields are blended. That rule removes the need for field-level provenance and stays inside Google's limits on creating content from its content. `Source` and the attribution of the merged item come from the winning record.
+**Merge rule.** The record from the higher-precedence provider wins whole. No fields are blended. That rule avoids blending fields and removes the need for field-level provenance. It does not settle whether deriving the match itself from Google name and location data is allowed under ToS 3.2.3(c). That question stays open and **needs legal review**, as section 3 says. `Source` and the attribution of the merged item come from the winning record.
 
 **Paging limit.** Paging is not implemented. `DiscoveryQuery.Cursor` is unused and `NextCursor` is always null (measured). Matching is therefore within one page only. A store that one provider returns on page 1 and another on page 2 stays duplicated across pages.
 
@@ -165,7 +165,7 @@ Classify a billing error and a key error by the provider's error reason, not by 
 Rules that hold for options (b) and (c):
 
 - `GetDetailAsync` routes by the ID prefix to the provider that issued the ID.
-- A partial result is signalled in the response, so the client can say that a source is missing.
+- A partial result is signalled in the response, so the client can say that a source is missing. `DiscoveryResponse` has no partial or source-status field today (measured, `Discovery.cs`), so this needs an API contract extension, for example a list of the sources that failed.
 - The composite has one total time budget. A per-provider circuit breaker skips a provider after repeated classified failures and probes it again after a cool-down.
 - `DiscoveryRanking.Rank` runs in `Program.cs` on whatever list the provider returns, so a merged list already gets one order (measured). Providers without hours produce unknown open state and rank below every open store from a provider with hours (estimate).
 - Paging needs one cursor per provider inside the opaque `NextCursor`.
@@ -215,6 +215,7 @@ Rules that hold for options (b) and (c):
 | Attribution | `Source` is one string. `StoreDetail.Attribution` is "Google Maps". `StoreSummary` has no attribution. The navigation target is a Google Maps URI. | Attribution on each item. A navigation target for each provider. |
 | Caching | No response or memory cache (#43). Only the Google ID, and location for up to 30 days. | Dedup in-request only. A crosswalk holds provider IDs only, as `StoreReference`. |
 | Ranking | `DiscoveryRanking.Rank` orders any provider's list | Decide how unknown open state from hours-less providers ranks |
+| Partial results | `DiscoveryResponse` carries `Items`, `NextCursor`, `Interpretation` and `Ranking`. No partial or source-status field. | Extend the contract with a source-status field, and have mobile tell the user when a source is missing |
 | Paging | `Cursor` unused, `NextCursor` null | A cursor for each provider |
 | Categories | Mapping inside `GooglePlacesProvider` | A mapping for each provider |
 | Metrics | `storediscovery.provider.requests` uses operation `google-discover` and `google-detail` | A bounded `provider` tag |
