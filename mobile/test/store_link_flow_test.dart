@@ -35,8 +35,9 @@ class RecordingShareService implements StoreShareService {
   String? storeId;
 
   @override
-  Future<void> shareStore(String value) async {
+  Future<bool> shareStore(String value) async {
     storeId = value;
+    return true;
   }
 }
 

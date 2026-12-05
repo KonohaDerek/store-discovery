@@ -214,13 +214,19 @@ class Analytics {
   void track(AnalyticsEvent event) {
     // Whole seconds: yyyy-MM-ddTHH:mm:ss plus Z.
     final at = '${DateTime.now().toUtc().toIso8601String().substring(0, 19)}Z';
-    sink.record({
-      'schema_version': schemaVersion,
-      'event': event.name,
-      'session': session,
-      'at': at,
-      ...event.fields,
-    });
+    try {
+      sink.record({
+        'schema_version': schemaVersion,
+        'event': event.name,
+        'session': session,
+        'at': at,
+        ...event.fields,
+      });
+    } catch (error) {
+      // A failing sink must never break the search, share or navigation flow
+      // that recorded the event.
+      debugPrint('Analytics sink failed: $error');
+    }
   }
 
   static String _randomSession() {

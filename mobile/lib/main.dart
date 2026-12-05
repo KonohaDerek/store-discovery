@@ -296,6 +296,7 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
       hasSearched = true;
     });
 
+    var completed = const SearchCompleted.error();
     try {
       final response = await widget.apiClient!.discover(
         query: query,
@@ -306,7 +307,7 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
         radiusMeters: radius,
         openNow: sendOpenNow,
       );
-      widget.analytics.track(SearchCompleted.results(response.items.length));
+      completed = SearchCompleted.results(response.items.length);
       if (!mounted) return;
       setState(() {
         rememberRecentSearch(query, category, area);
@@ -328,14 +329,14 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
         }
       });
     } on DiscoveryApiException catch (error) {
-      widget.analytics.track(const SearchCompleted.error());
       if (!mounted) return;
       setState(() => errorMessage = discoveryErrorMessage(error, l10n));
     } catch (_) {
-      widget.analytics.track(const SearchCompleted.error());
       if (!mounted) return;
       setState(() => errorMessage = l10n.unableReachDiscovery);
     } finally {
+      // Exactly one search_completed per search_submitted, set by the API call.
+      widget.analytics.track(completed);
       if (mounted) setState(() => isLoading = false);
     }
   }
@@ -684,9 +685,13 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
 
   Future<void> shareStore() async {
     try {
-      await (widget.shareService ?? const PlatformStoreShareService())
-          .shareStore(widget.storeId);
-      widget.analytics.track(const StoreShared(ShareOutcome.shared));
+      final shared =
+          await (widget.shareService ?? const PlatformStoreShareService())
+              .shareStore(widget.storeId);
+      // A dismissed share sheet is neither a share nor a failure.
+      if (shared) {
+        widget.analytics.track(const StoreShared(ShareOutcome.shared));
+      }
     } catch (_) {
       widget.analytics.track(const StoreShared(ShareOutcome.failed));
       if (!mounted) return;

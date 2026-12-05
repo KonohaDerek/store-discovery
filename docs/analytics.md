@@ -79,7 +79,7 @@ identifier is needed. Backend KPIs are per request and say nothing about users.
 
 | KPI | Level | Numerator | Denominator |
 |---|---|---|---|
-| Discovery success (north star) | session | sessions with ≥1 `navigation_opened{outcome=opened}` or `store_shared{outcome=shared}` | sessions with ≥1 `search_completed` |
+| Discovery success (north star) | session | sessions with ≥1 `search_completed` and ≥1 `navigation_opened{outcome=opened}` or `store_shared{outcome=shared}` | sessions with ≥1 `search_completed` |
 | Search result rate | event | `search_completed{outcome=results}` | all `search_completed` |
 | Result → detail | session | sessions with ≥1 `store_opened{source=search_results}` | sessions with ≥1 `search_completed{outcome=results}` |
 | Detail → navigation or share | session | sessions with ≥1 `navigation_opened{outcome=opened}` or `store_shared{outcome=shared}` | sessions with ≥1 `store_opened` |
@@ -92,8 +92,9 @@ The client also reports an empty rate (`search_completed{outcome=empty}`). The
 backend number is the canonical one because it covers every client.
 
 Rate-limited requests (HTTP 429) are rejected before the discover handler runs,
-so they are outside the empty-result and discovery error rates. An API 429 rate
-guardrail belongs with the exporter follow-up.
+so they are outside the empty-result and discovery error rates. So are requests
+the client cancels and unexpected failures (HTTP 500), which end without an
+outcome. An API 429 rate guardrail belongs with the exporter follow-up.
 
 ## MVP thresholds
 

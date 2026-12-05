@@ -40,7 +40,7 @@ A histogram on the `StoreDiscovery.Api` meter, in seconds. `GooglePlacesProvider
 
 ### `storediscovery.discovery.requests`
 
-A counter on the `StoreDiscovery.Api` meter. The discover endpoint adds 1 per request that reaches its handler. Rate-limited requests are rejected earlier and are not counted.
+A counter on the `StoreDiscovery.Api` meter. The discover endpoint adds 1 per request that reaches its handler and ends in one of the outcomes below. Rate-limited requests are rejected earlier, and requests the client cancels or that fail with an unexpected exception (HTTP 500) end without an outcome, so none of these are counted.
 
 | Tag | Values |
 |---|---|
