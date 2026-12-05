@@ -33,15 +33,18 @@ At least one of `q`, `category` or `intent`, plus usable location/area, must be 
       "openState": "open",
       "addressSummary": "string",
       "location": { "lat": 0, "lng": 0 },
-      "source": "provider"
+      "source": "provider",
+      "reasons": [ { "signal": "categoryMatch", "category": "food.cafe" } ]
     }
   ],
   "nextCursor": null,
-  "interpretation": null
+  "interpretation": null,
+  "ranking": { "strategy": "openStateThenDistance" }
 }
 ```
 
-`interpretation` is `null` unless the request had an `intent`.
+`interpretation` is `null` unless the request had an `intent`. `reasons` and
+`ranking` are described in [Ranking and reasons](#ranking-and-reasons).
 
 ### Discovery intent
 
@@ -53,8 +56,9 @@ The response says what it applied and lists every phrase it could not check.
 
 ```json
 {
-  "items": [ { "storeId": "sample-cafe-1", "...": "StoreSummary fields only" } ],
+  "items": [ { "storeId": "sample-cafe-1", "...": "StoreSummary fields and reasons only" } ],
   "nextCursor": null,
+  "ranking": { "strategy": "openStateThenDistance" },
   "interpretation": {
     "parser": "rules-v1",
     "applied": { "category": "food.cafe", "openNow": true, "radiusMeters": null, "q": null },
@@ -87,6 +91,61 @@ The response says what it applied and lists every phrase it could not check.
 | `conflicting` | The text names two different categories or two different radii. Neither value is applied. |
 
 A phrase in this list never filters the results.
+
+### Ranking and reasons
+
+The API ranks every provider's results the same way, then says why each item
+is in the list. Nothing is inferred, scored by a model or written as free text.
+
+For the worked example above, the one item and the response carry:
+
+```json
+{
+  "items": [
+    {
+      "storeId": "sample-cafe-1",
+      "name": "North Gate Coffee",
+      "categories": ["food.cafe"],
+      "distanceMeters": 0,
+      "openState": "open",
+      "addressSummary": "100 Zhongxiao West Road, Taipei",
+      "location": { "lat": 25.0478, "lng": 121.517 },
+      "source": "sample",
+      "reasons": [ { "signal": "categoryMatch", "category": "food.cafe" } ]
+    }
+  ],
+  "ranking": { "strategy": "openStateThenDistance" }
+}
+```
+
+`ranking.strategy` names the order of `items`:
+
+| Value | Meaning |
+| --- | --- |
+| `openStateThenDistance` | Open, then unknown, then closed. Within each, nearest first, and an unknown distance last. Name and `storeId` break ties. |
+
+Without `lat`/`lng`, distance can be unknown or a provider value, so the
+order is not a claim that the first result is nearest to the user.
+
+`reasons[]` holds zero or more entries, discriminated by `signal`, in this order:
+
+| Signal | Fields | Given only when |
+| --- | --- | --- |
+| `categoryMatch` | `category` | The applied category, explicit or from the intent, equals one of the item's `categories`, ignoring case. `category` is the item's own value. |
+| `keywordInName` | `keyword` | The applied `q` occurs in the item's `name`, ignoring case. |
+
+- Every reason value is copied from the item or from the applied query. A
+  reason never names an `interpretation.unsupported` phrase.
+- An empty `reasons` is normal. Google text search, for example, can match on
+  data the API does not return. The client then shows no reason.
+- Open state and distance are not repeated as reasons. They are on the item,
+  and `ranking.strategy` says how they order the list.
+- A `category` can be a provider type with no normalized name. A client shows
+  only categories it can name.
+- Clients ignore an unknown `signal` and an unknown `strategy`. Preference-aware
+  ranking (#47) will add values such as `preferenceThenDistance` and a
+  `preferenceMatch` signal without changing any field.
+- Store detail responses carry no `reasons`.
 
 ## GET /stores/{storeId}
 

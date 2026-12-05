@@ -18,6 +18,7 @@ GitHub Issues are the source of truth for execution. This document defines order
   fallback to manual area; both runners declare the location permissions.
 - #19 Normalized filters and ranking: category filtering, coordinate-relative
   distance/radius behavior, and deterministic open-state ranking implemented.
+  The API ranks results for every provider, Google included (#49).
 - #21 Mobile API resilience: timeout/network/unavailable response mapping and
   retry actions implemented for discovery and store detail.
 - #8 Core discovery smoke test: deterministic mobile success and provider-failure
@@ -54,6 +55,11 @@ GitHub Issues are the source of truth for execution. This document defines order
   applies only the constraints the API can check and reports every other
   phrase with a reason. A 95-case eval set runs under `dotnet test`. The
   mobile search box sends its text as `intent` and shows the interpretation.
+- #49 Recommendation explanations: each discovery result carries `reasons`
+  copied from the store and the applied query (`categoryMatch`,
+  `keywordInName`), and the response names its order in `ranking.strategy`.
+  An evaluation over the #48 intent set checks that every reason is backed
+  by the item and that the order follows the strategy.
 
 ## Phase 0 — Foundation
 
