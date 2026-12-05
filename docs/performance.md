@@ -180,17 +180,29 @@ screen. 2 s follows the Android vitals line for a slow cold start, which is 5 s.
 The search budget is the discover p95 target (1000 ms) plus rendering and
 network headroom.
 
-Measure the first two rows with:
+On Android, measure the first two rows with:
 
 ```bash
-DEVICE=<flutter device id> ./scripts/mobile-startup.sh
+DEVICE=<adb serial> ./scripts/mobile-startup.sh
 ```
 
-The script runs three cold starts, compares the medians to `mobile` in
-`perf/budgets.json`, and exits 1 on a breach. Pass `API_BASE_URL` when the app
-needs a backend. CI has no device, so CI does not run it. Emulators and
-simulators give no meaningful startup timing, and Flutter profile mode does not
-run on them.
+The script force-stops the app before each of three runs, compares the medians
+to `mobile` in `perf/budgets.json`, and exits 1 on a breach. Pass
+`API_BASE_URL` when the app needs a backend. It exits 2 when adb cannot reach
+`DEVICE`, so it never reports a warm start on an iPhone as a cold one. CI has no
+device, so CI does not run it. Emulators and simulators give no meaningful
+startup timing, and Flutter profile mode does not run on them.
+
+On an iPhone, measure by hand, three times:
+
+1. Close the app from the app switcher so it is not running.
+2. From `mobile/`, run
+   `flutter run --profile --trace-startup -d <iphone device id>`.
+3. Read `timeToFirstFrameMicros` and `timeToFirstFrameRasterizedMicros` from
+   `mobile/build/start_up_info.json` and divide by 1000.
+
+Compare the medians to `mobile` in `perf/budgets.json`. A run where the app was
+still open is a warm start, so discard it.
 
 ## Only a device or a live provider can measure
 
