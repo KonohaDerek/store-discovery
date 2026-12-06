@@ -33,6 +33,15 @@ MAU means monthly active users signing in with Apple or Google only.
 | Revocation | `revokeRefreshTokens`; ID tokens last 1 hour; `verifyIdToken(checkRevoked: true)` rejects revoked or deleted users ([sessions](https://firebase.google.com/docs/auth/admin/manage-sessions)) | Global sign-out revokes refresh tokens; access tokens cannot be revoked before expiry (1 hour default) ([sessions](https://supabase.com/docs/guides/auth/sessions)) | Refresh tokens one at a time; revoking all of a user's refresh tokens is Enterprise only ([revoke](https://auth0.com/docs/secure/tokens/refresh-tokens/revoke-refresh-tokens)) |
 | Removal after user deletion | Live and backup systems within 180 days after deletion starts; logged IP addresses kept a few weeks ([Firebase privacy](https://firebase.google.com/support/privacy)) | Not documented for deleted users; Pro keeps 7 days of daily backups ([backups](https://supabase.com/docs/guides/platform/backups)) | Not checked |
 | Apple token revocation on deletion | The app re-authenticates with Apple and calls `revokeTokenWithAuthorizationCode`; Firebase stores no Apple token ([Apple on iOS](https://firebase.google.com/docs/auth/ios/apple)) | Not documented; plan on calling Apple's revoke endpoint ourselves | Auth0 revokes on user deletion ([support article](https://support.auth0.com/center/s/article/deleted-apple-users-receive-email-service-id-has-revoked-your-sign-in-with-apple-account)) |
+| Lock-in / exit | `sub` is a Firebase uid. `firebase auth:export` writes users as JSON or CSV; the documented file format carries Google `rawId`s but lists no `apple.com`, so Apple identities in an export are unverified ([CLI auth](https://firebase.google.com/docs/cli/auth)) | `sub` is a Supabase user UUID; each user's identities record the provider's account ID ([identities](https://supabase.com/docs/guides/auth/identities)); export path not documented there | Bulk export job via the Management API ([bulk export](https://auth0.com/docs/manage-users/user-migration/bulk-user-exports)); identity fields not checked |
+
+Exit cost is the same shape for all three. The API keys users on the
+provider's `(iss, sub)` and stores no email or Apple/Google subject, so
+nothing in our database joins one provider's users to another's. Before
+launch, switching is cheap: there are no rows. After launch, keeping
+accounts needs a provider-side identity export matched to the new
+provider's subjects by a one-time mapping job; otherwise users sign in again
+as new accounts and re-favorite.
 
 Excluded: self-built auth (owner decision, 2026-12-06); Microsoft Entra
 External ID and Amazon Cognito (no first-party Flutter SDK, and neither adds
@@ -53,11 +62,11 @@ anything here over the three above for an Apple + Google only app).
 - **Residency vs cost is the owner's trade-off.** Firebase processes auth data
   only in the United States. Our API stores no email or name, so the exposure
   is the Apple/Google identity the provider already holds. If the owner
-  weighs residency higher, switch to Supabase: the data shape below is
-  provider-neutral, so the change is the issuer and audience config, the
-  delete and revoke calls, the revocation check in `POST /me/session` (Supabase
-  has no `checkRevoked`; query the user and sessions instead), and remapping
-  `(issuer, subject)`.
+  weighs residency higher, decide before launch and switch to Supabase: with
+  no rows yet the change is the issuer and audience config, the delete and
+  revoke calls, and the revocation check in `POST /me/session` (Supabase has
+  no `checkRevoked`; query the user and sessions instead). After launch it
+  also needs the identity export and mapping job above.
 - **Anonymous means not signed in.** No server-side anonymous accounts: they
   would create identities, and deletion duties, for people who never asked.
 - **Apple + Google only.** App Store Review Guideline 4.8 requires a

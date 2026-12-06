@@ -20,8 +20,13 @@ users
 ```
 
 No email, name, avatar or phone. The provider subject stays in this table
-and never appears in an API contract, so changing provider remaps rows
-instead of rewriting user ids.
+and never appears in an API contract, so a remapped account keeps its user
+id and favorites across a provider change. The remap is not mechanical: the
+new provider issues new subjects and this table holds nothing to match them
+on. Before launch that
+costs nothing. After launch it needs an identity export from the old
+provider and a one-time job mapping each old subject to the new one, or
+users sign in again as new accounts.
 
 ### favorite_stores
 
