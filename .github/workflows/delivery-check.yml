@@ -213,7 +213,7 @@ jobs:
       # The image runs as vscode (uid 1000), and the runner's checkout belongs
       # to another uid, so dotnet run could not write backend/ bin and obj.
       - name: Smoke-test API health endpoints
-        run: docker compose run --rm --user root workspace ./scripts/api-smoke.sh
+        run: docker compose run --rm --no-deps --user root workspace ./scripts/api-smoke.sh
 
   performance:
     name: Backend load test

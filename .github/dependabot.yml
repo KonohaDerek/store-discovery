@@ -43,6 +43,11 @@ updates:
     groups:
       docker-compose-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # CI and production run PostgreSQL 17, and the postgres-data volume
+      # holds 17's on-disk format, which a new major cannot start on.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

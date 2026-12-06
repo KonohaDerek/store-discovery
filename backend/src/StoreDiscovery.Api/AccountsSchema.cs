@@ -34,16 +34,19 @@ public static class AccountsSchema
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine($"migrate: {exception.Message}");
+            Console.Error.WriteLine($"migrate: {exception}");
             return 1;
         }
     }
 
     // Holds a session-level advisory lock on its own connection for the whole
-    // upgrade, so concurrent runs apply each script once.
+    // upgrade, so concurrent runs apply each script once. The lock connection
+    // is unpooled: disposing it ends the session, which releases the lock on
+    // every path, an exception included.
     public static DatabaseUpgradeResult Upgrade(string connectionString)
     {
-        using var lockConnection = new NpgsqlConnection(connectionString);
+        var lockConnectionString = new NpgsqlConnectionStringBuilder(connectionString) { Pooling = false }.ConnectionString;
+        using var lockConnection = new NpgsqlConnection(lockConnectionString);
         lockConnection.Open();
         using (var acquire = new NpgsqlCommand("SELECT pg_advisory_lock(@key)", lockConnection))
         {
@@ -51,25 +54,15 @@ public static class AccountsSchema
             acquire.ExecuteNonQuery();
         }
 
-        try
-        {
-            return DeployChanges.To
-                .PostgresqlDatabase(connectionString)
-                .WithScriptsEmbeddedInAssembly(
-                    typeof(AccountsSchema).Assembly,
-                    name => name.Contains(".Migrations.", StringComparison.Ordinal)
-                        && name.EndsWith(".sql", StringComparison.Ordinal))
-                .WithTransactionPerScript()
-                .LogToConsole()
-                .Build()
-                .PerformUpgrade();
-        }
-        finally
-        {
-            // The pool resets a returned connection only on its next use, so release the lock now.
-            using var release = new NpgsqlCommand("SELECT pg_advisory_unlock(@key)", lockConnection);
-            release.Parameters.AddWithValue("key", MigrationLockKey);
-            release.ExecuteNonQuery();
-        }
+        return DeployChanges.To
+            .PostgresqlDatabase(connectionString)
+            .WithScriptsEmbeddedInAssembly(
+                typeof(AccountsSchema).Assembly,
+                name => name.Contains(".Migrations.", StringComparison.Ordinal)
+                    && name.EndsWith(".sql", StringComparison.Ordinal))
+            .WithTransactionPerScript()
+            .LogToConsole()
+            .Build()
+            .PerformUpgrade();
     }
 }

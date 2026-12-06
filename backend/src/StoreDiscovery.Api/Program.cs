@@ -4,10 +4,11 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 
 // `dotnet StoreDiscovery.Api.dll migrate` applies the account schema and exits.
-// It reads configuration the way the API does but builds no web app.
+// It reads configuration through the same builder as the API, ASPNETCORE_
+// variables included, but never builds or runs the web app.
 if (args is ["migrate", .. var migrateArgs])
 {
-    return AccountsSchema.Migrate(Host.CreateApplicationBuilder(migrateArgs).Configuration);
+    return AccountsSchema.Migrate(WebApplication.CreateBuilder(migrateArgs).Configuration);
 }
 
 var builder = WebApplication.CreateBuilder(args);

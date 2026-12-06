@@ -51,11 +51,18 @@ public sealed class PostgresDatabase : IAsyncDisposable
     public static async Task<PostgresDatabase> CreateMigratedAsync()
     {
         var database = await CreateEmptyAsync();
-        var result = AccountsSchema.Upgrade(database.ConnectionString);
-        if (!result.Successful)
+        try
+        {
+            var result = AccountsSchema.Upgrade(database.ConnectionString);
+            if (!result.Successful)
+            {
+                throw new InvalidOperationException("Migration failed.", result.Error);
+            }
+        }
+        catch
         {
             await database.DisposeAsync();
-            throw new InvalidOperationException("Migration failed.", result.Error);
+            throw;
         }
 
         return database;
@@ -73,24 +80,25 @@ public sealed class PostgresDatabase : IAsyncDisposable
 
     public async Task<int> ExecuteAsync(string sql, params (string Name, object Value)[] parameters)
     {
-        await using var command = DataSource.CreateCommand(sql);
-        foreach (var (parameterName, value) in parameters)
-        {
-            command.Parameters.AddWithValue(parameterName, value);
-        }
-
+        await using var command = Command(sql, parameters);
         return await command.ExecuteNonQueryAsync();
     }
 
     public async Task<T?> ScalarAsync<T>(string sql, params (string Name, object Value)[] parameters)
     {
-        await using var command = DataSource.CreateCommand(sql);
+        await using var command = Command(sql, parameters);
+        return (T?)await command.ExecuteScalarAsync();
+    }
+
+    private NpgsqlCommand Command(string sql, (string Name, object Value)[] parameters)
+    {
+        var command = DataSource.CreateCommand(sql);
         foreach (var (parameterName, value) in parameters)
         {
             command.Parameters.AddWithValue(parameterName, value);
         }
 
-        return (T?)await command.ExecuteScalarAsync();
+        return command;
     }
 
     public async Task<List<string>> FavoritesAsync(Guid userId)
