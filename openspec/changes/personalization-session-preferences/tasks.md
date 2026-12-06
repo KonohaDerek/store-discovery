@@ -1,9 +1,9 @@
 ## 1. Spec (#109)
 
-- [ ] 1.1 Add `docs/personalization.md` with signals, data flow, retention, controls, ranking interface, cold start and evaluation
-- [ ] 1.2 Add a Personalization section to `docs/security-privacy.md`
-- [ ] 1.3 Add `preferredCategories` and `INVALID_PREFERRED_CATEGORIES` to `docs/api-spec.md`
-- [ ] 1.4 Link #109–#113 under #46 in `docs/roadmap.md`
+- [x] 1.1 Add `docs/personalization.md` with signals, data flow, retention, controls, ranking interface, cold start and evaluation
+- [x] 1.2 Add a Personalization section to `docs/security-privacy.md`
+- [x] 1.3 Add `preferredCategories` and `INVALID_PREFERRED_CATEGORIES` to `docs/api-spec.md`
+- [x] 1.4 Link #109–#113 under #46 in `docs/roadmap.md`
 
 ## 2. API (#110)
 
