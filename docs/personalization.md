@@ -64,9 +64,10 @@ is stored on the server. Privacy rules are in
 ## Controls
 
 - Personalization is **on by default**.
-- A settings switch turns it off. Turning it off empties the signal record.
-  While off, no parameter is sent and no signal is recorded. Turning it on
-  again starts collecting from then.
+- A settings switch turns it off. While off, the signals already in the
+  record are kept but not sent, and no new signal is recorded. Removals still
+  apply while off: unfavorite, Clear recent searches and Clear preferences.
+  Turning it on again sends the kept record plus new signals.
 - **Clear preferences** empties the signal record only. Favorites and recent
   searches stay, and only signals recorded after the clear count. The next
   search after a clear has no `preferredCategories` until a new signal arrives.

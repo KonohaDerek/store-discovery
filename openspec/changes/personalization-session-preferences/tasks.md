@@ -18,7 +18,7 @@
 
 ## 4. Mobile controls (#112)
 
-- [ ] 4.1 Add the on-by-default personalization switch; while off, send no parameter and record no signal
+- [ ] 4.1 Add the on-by-default personalization switch; while off, keep the record but send no parameter and record no new signal, still apply removals (unfavorite, clear recent searches, clear preferences), and send the kept record plus new signals when on again
 - [ ] 4.2 Add "Clear preferences", which empties the record only
 
 ## 5. Analytics (#113)

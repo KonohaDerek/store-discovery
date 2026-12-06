@@ -57,10 +57,12 @@ the top 5 as `preferredCategories`. An empty record SHALL send no parameter.
 
 ### Requirement: Personalization controls
 
-Personalization SHALL be on by default. Switching it off SHALL empty the
-signal record. While it is off, the app SHALL send no `preferredCategories` and
-SHALL record no signal. "Clear preferences" SHALL
-empty the signal record and SHALL NOT delete favorites or recent searches.
+Personalization SHALL be on by default. While it is off, the app SHALL keep
+the signals already in the record, SHALL send no `preferredCategories` and
+SHALL record no new signal. Removals SHALL still apply while off: unfavorite,
+clear recent searches and clear preferences. Switching it on again SHALL send
+the kept record plus new signals. "Clear preferences" SHALL empty the signal
+record and SHALL NOT delete favorites or recent searches.
 
 #### Scenario: Switched off
 
@@ -69,8 +71,13 @@ empty the signal record and SHALL NOT delete favorites or recent searches.
 
 #### Scenario: Switched on again
 
-- **WHEN** personalization is switched off and then on again
-- **THEN** the record is empty and only signals from then on count
+- **WHEN** the record holds signals, personalization is switched off and then on again
+- **THEN** the next search sends the kept record's preferred categories plus any signals recorded after it is on again
+
+#### Scenario: Removal while off
+
+- **WHEN** personalization is off and the user unfavorites a store
+- **THEN** that store's signal is removed from the record
 
 #### Scenario: Clear preferences
 

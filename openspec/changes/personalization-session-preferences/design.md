@@ -26,9 +26,11 @@ persistence, accounts or sync; any model-based inference.
   statement than one search.
 - **Clear preferences empties the record only.** Favorites and recent
   searches are user data with their own clear actions.
-- **Off means no collection.** Switching off empties the record and nothing
-  is recorded while off, so turning it on again does not resurrect old
-  behaviour.
+- **Off means no sending and no collection, not a clear.** While off, the
+  record is kept but not sent and no new signal is recorded. Removals
+  (unfavorite, clear recent searches, clear preferences) still apply. Turning
+  it on again sends the kept record plus new signals. Emptying the record is
+  "Clear preferences" alone, so the two controls stay distinct.
 - **Total order for the top 5.** Score, then latest signal, then category ID
   ordinal, so the same record always sends the same parameter.
 - **Strict wire parsing.** An unknown ID, `other` or more than 5 is a 400, not
