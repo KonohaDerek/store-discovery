@@ -11,6 +11,7 @@ public sealed class DiscoveryQuery
     public string? Area { get; set; }
     public string? Cursor { get; set; }
     public string? Intent { get; set; }
+    public string[]? PreferredCategories { get; set; }
 
     public string? ValidationError()
     {

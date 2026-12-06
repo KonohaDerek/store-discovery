@@ -46,6 +46,7 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddHttpClient<GooglePlacesProvider>();
 builder.Services.AddSingleton<SampleStoreProvider>();
 builder.Services.AddSingleton<IDiscoveryIntentParser, RuleDiscoveryIntentParser>();
+builder.Services.AddSingleton<IPreferenceRanker, NoPreferenceRanker>();
 builder.Services.AddSingleton<IStoreProvider>(serviceProvider =>
 {
     var options = serviceProvider
