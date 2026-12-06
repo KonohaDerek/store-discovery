@@ -12,13 +12,14 @@
 - [ ] 2.2 Create `users`, `favorite_stores` and `favorite_merges` with `UNIQUE (auth_issuer, auth_subject)` and `ON DELETE CASCADE`
 - [ ] 2.3 Define the merge endpoint with its idempotency key, and own every remaining retried-merge case and how offline edits made while signed in reconcile (tombstones or equivalent)
 - [ ] 2.4 Persist local favorites on the device so anonymous favorites survive restart
-- [ ] 2.5 Decide how a favorite whose Place ID returns `STORE_NOT_FOUND` is shown, refreshed or removed
+- [ ] 2.5 Add a periodic reconciliation job that deletes `users` rows whose provider user no longer exists
+- [ ] 2.6 Decide how a favorite whose Place ID returns `STORE_NOT_FOUND` is shown, refreshed or removed
 
 ## 3. API authentication (auth implementation ticket)
 
 - [ ] 3.1 Configure `JwtBearer` for the chosen provider's issuer, audience and keys; add tests for valid, missing, expired, wrong-audience and wrong-issuer tokens
 - [ ] 3.2 Add `POST /api/v1/me/session` with the revocation and user-exists check on every call, including an existing mapping; every other `/me` route except `DELETE /api/v1/me` returns 401 without a user row
-- [ ] 3.3 Add the favorites routes, `GET /api/v1/me/export` and `DELETE /api/v1/me`, all `Cache-Control: no-store`, rate limited per user and address
+- [ ] 3.3 Add the favorites routes, `GET /api/v1/me/export` and `DELETE /api/v1/me` (revoke, delete provider user, delete row; serialized with `POST /me/session` per `(issuer, subject)`), all `Cache-Control: no-store`, rate limited per user and address
 - [ ] 3.4 Inject the provider admin credential as a backend-only secret
 - [ ] 3.5 Update `docs/api-spec.md` with the `/me` routes and error codes
 - [ ] 3.6 Keep `/api/v1/stores/*` unchanged with or without a token; add a test with a forged token

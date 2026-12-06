@@ -99,9 +99,11 @@ confirmation before #45 (runner-up Supabase Auth).
 - In-app "Delete account" with confirmation revokes the Sign in with Apple
   token for Apple users (with Firebase the app re-authenticates with Apple to
   do this), then calls `DELETE /api/v1/me`, which revokes provider refresh
-  tokens, deletes the user row and its favorites, then deletes the provider
-  user. Each step treats "not found" as success, so a retry converges. No
-  soft delete.
+  tokens, deletes the provider user, then deletes the user row and its
+  favorites. Each step treats "not found" as success, so a retry converges.
+  No soft delete. `DELETE /me` and `POST /me/session` serialize per
+  `(issuer, subject)`, so a concurrent sign-in cannot leave a row behind. A
+  periodic job deletes any `users` row whose provider user no longer exists.
 - The app reports deletion only after the API confirms it, and shows a
   retryable failure when offline or on error.
 - Google Play requires a deletion path outside the app: a web page with a

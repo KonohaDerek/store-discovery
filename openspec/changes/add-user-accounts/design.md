@@ -90,8 +90,23 @@ anything here over the three above for an Apple + Google only app).
   plain re-union would add it back. The app sends one key per batch and
   reuses it on retry; the server stores applied keys per user (deleted with
   the user) and answers a known key with the first result.
-- **Deletion order: revoke, delete row, delete provider user.** Each step
-  treats "not found" as success, so a retry converges. With Firebase, Apple
+- **Deletion order: revoke, delete provider user, delete row.** Each step
+  treats "not found" as success, so a retry converges. Deleting the provider
+  user before the row means a stop between steps leaves one of two states.
+  Stopped before the provider user is gone, the row is intact and a fresh
+  sign-in returns the same account, which the app showed as not deleted.
+  Stopped after, no new token can map to the row (the provider issues a new
+  subject on the next sign-in), so it is an orphan: a retry with the same
+  token removes it, and #45's reconciliation job catches the rest. The
+  opposite order could leave a provider user whose next sign-in silently
+  creates a new empty row.
+- **Session and deletion serialize per `(issuer, subject)`.** Without it,
+  `POST /me/session` can pass `checkRevoked`, then a concurrent `DELETE /me`
+  revokes and deletes, then the session inserts a row for a deleted user. A
+  per-subject lock (for example a database advisory lock keyed on a hash of
+  the pair) held across the session's check and insert, and across every
+  deletion step, rules this out. Holding it during provider calls is fine:
+  only the same user's requests contend, and deletion is rare. With Firebase, Apple
   token revocation needs a fresh Apple authorization code, so the app
   re-authenticates with Apple and revokes before it calls `DELETE /me`.
 - **Signing-key cache is not a Places cache.** `JwtBearer` caches the

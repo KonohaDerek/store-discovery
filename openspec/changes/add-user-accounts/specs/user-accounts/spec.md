@@ -203,8 +203,11 @@ The app SHALL offer in-app account deletion with a confirmation step, calling
 `DELETE /api/v1/me`. Apple tokens SHALL be revoked by whichever side the
 provider requires; with Firebase the app re-authenticates with Apple and
 revokes before calling the API. The API SHALL revoke the provider's refresh
-tokens, delete the user row with its favorites, then delete the provider
-user. Each step SHALL treat "not found" as success so a retry converges:
+tokens, delete the provider user, then delete the user row with its
+favorites. `POST /me/session` and `DELETE /me` SHALL serialize per
+`(issuer, subject)`: a session call holds the lock from its provider check
+through its insert, and a deletion holds it for all its steps. Each step SHALL
+treat "not found" as success so a retry converges:
 `DELETE /me` with a verified token and no user row SHALL run the remaining
 steps and return success, and SHALL NOT create a row. A retry whose token can
 no longer be refreshed re-authenticates with the provider and calls
@@ -220,8 +223,18 @@ outside the app SHALL exist for Google Play.
 
 #### Scenario: Retry after partial failure
 
-- **WHEN** deletion fails after the user row is deleted but before the provider user is deleted, and the user retries
+- **WHEN** deletion fails after the provider user is deleted but before the user row is deleted, and the user retries
 - **THEN** the retry completes the remaining steps and returns success
+
+#### Scenario: Sign-in after deletion stopped early
+
+- **WHEN** deletion fails after revocation but before the provider user is deleted, and the user signs in again
+- **THEN** `POST /me/session` returns the existing user with its favorites, the app still offers deletion, and no account is recreated
+
+#### Scenario: Session and deletion at the same time
+
+- **WHEN** device B calls `POST /me/session` while device A's `DELETE /me` for the same `(iss, sub)` is running
+- **THEN** whichever runs second sees the other's result, and no user row remains once the deletion succeeds
 
 #### Scenario: Leftover token after deletion
 
