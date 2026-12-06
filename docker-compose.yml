@@ -17,10 +17,34 @@ services:
       - android-home:/home/vscode/.android
     ports:
       - "127.0.0.1:${API_HOST_PORT:-8080}:8080"
+    environment:
+      # Only the database tests read this. The API itself gets no connection
+      # string here, so it keeps starting with no database, as in production
+      # before accounts ship.
+      ConnectionStrings__StoreDiscoveryTests: Host=postgres;Username=postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
     command: sleep infinity
+
+  # Local and test database only. No port is published to the host. Bump the
+  # digest together with the backend job's service image in
+  # .github/workflows/delivery-check.yml.
+  postgres:
+    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
 
 volumes:
   pub-cache:
   gradle-caches:
   gradle-wrapper:
   android-home:
+  postgres-data:
