@@ -110,8 +110,10 @@ anything here over the three above for an Apple + Google only app).
 - **Each merge batch carries an idempotency key.** Set insertion alone stops
   duplicates, not resurrection: if the merge commits but its response is
   lost, and another device removes a merged favorite before the retry, a
-  plain re-union would add it back. The app sends one key per batch and
-  reuses it on retry; the server stores applied keys per user (deleted with
+  plain re-union would add it back. The app sends one key per batch,
+  persisted with the batch so a crash does not regenerate it, and reuses it
+  on retry, then reloads favorites from the server rather than showing the
+  possibly stale replayed result; the server stores applied keys per user (deleted with
   the user) and answers a known key with the first result.
 - **Deletion order: revoke, delete provider user, delete row.** Each step
   treats "not found" as success, so a retry converges. Deleting the provider
