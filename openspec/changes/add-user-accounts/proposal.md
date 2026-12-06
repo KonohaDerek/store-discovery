@@ -24,8 +24,9 @@ deletion before any code is written.
   Public `/api/v1/stores/*` routes are unchanged.
 - On first sign-in, favorites saved while anonymous merge into the account
   with an idempotent union. After sign-in the server is the source of truth.
-- In-app account deletion revokes provider tokens, deletes the user row and
-  its favorites, then deletes the provider user; every step is idempotent.
+- In-app account deletion revokes provider tokens, deletes the provider
+  user, then deletes the user row and its favorites; every step is
+  idempotent.
 - Recent searches stay session-only and are never synced.
 
 ## Capabilities
