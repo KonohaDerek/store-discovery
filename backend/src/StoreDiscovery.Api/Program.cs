@@ -3,6 +3,13 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 
+// `dotnet StoreDiscovery.Api.dll migrate` applies the account schema and exits.
+// It reads configuration the way the API does but builds no web app.
+if (args is ["migrate", .. var migrateArgs])
+{
+    return AccountsSchema.Migrate(Host.CreateApplicationBuilder(migrateArgs).Configuration);
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Logging.ClearProviders();
@@ -196,6 +203,7 @@ stores.MapGet(
     });
 
 app.Run();
+return 0;
 
 static string CorrelationId(HttpContext context) =>
     context.Response.Headers["X-Correlation-ID"].FirstOrDefault() ?? context.TraceIdentifier;

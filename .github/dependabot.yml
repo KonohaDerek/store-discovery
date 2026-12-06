@@ -10,6 +10,10 @@ updates:
     groups:
       nuget-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # dbup-postgresql 7.0.x is built against Npgsql 10.
+      - dependency-name: Npgsql
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: pub
     directory: /mobile
     schedule:
