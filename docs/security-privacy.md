@@ -54,5 +54,75 @@
   until an explicit allowlist policy is defined.
 - Provider credentials remain backend-only and are never part of mobile config.
 
-## Future accounts
-Before accounts are introduced, define deletion/export, retention, authentication lifecycle and migration of anonymous local data.
+## Accounts
+Accounts are optional and decided in #44; the spec is the OpenSpec change
+[`add-user-accounts`](../openspec/changes/add-user-accounts/). The hosted
+provider is Firebase Authentication, recommended and pending owner
+confirmation before #45 (runner-up Supabase Auth).
+
+- Anonymous use stays the default. Discovery, detail, sharing, deep links and
+  local favorites never require sign-in. No server-side anonymous accounts.
+- Sign-in is Apple and Google only. No email/password.
+- One account per email address and no account linking by the app. Apple
+  with a hidden email and Google give two separate accounts, a known
+  limitation. Apple then Google with one `@gmail.com` address is linked by
+  Firebase into the same account (both are trusted for Gmail).
+- The API verifies the provider ID token with `JwtBearer` and takes the user
+  only from verified claims. `/api/v1/me` routes return 401 on a missing,
+  expired, wrong-issuer or wrong-audience token, and send
+  `Cache-Control: no-store`.
+- Only `POST /api/v1/me/session` creates a user. It checks revocation and
+  that the provider user exists on every call, so a token left over from a
+  deleted or revoked account cannot open a session or recreate the account.
+- Revocation is not immediate on other `/me` routes. They accept a revoked
+  but unexpired token until it expires, at most 1 hour with Firebase. This
+  is accepted because those routes hold only favorite `storeId`s; a
+  per-request provider check would add latency and a provider dependency to
+  every call. After account deletion the user row is gone, so those routes
+  return 401 at once.
+- The provider admin credential is a backend-only secret under the rules in
+  [Secrets](#secrets). It never ships in the app.
+
+| Data | Purpose | Held by | Region | Retention |
+|---|---|---|---|---|
+| Internal user id, token issuer and subject, created time | Map a sign-in to favorites | Store Discovery API database | Chosen in #45 | Until account deletion; after a partial deletion, until the next daily reconciliation run; backups at most 30 days |
+| Favorite `storeId`s | Sync favorites across devices | Store Discovery API database | Chosen in #45 | Until unfavorite or account deletion; backups at most 30 days |
+| Apple/Google identity (email, name, provider UID) | Sign-in | Auth provider | Firebase: United States; Supabase: chosen project region | Firebase: removed from live and backup systems within 180 days after deletion starts; logged IP addresses kept a few weeks ([Firebase privacy](https://firebase.google.com/support/privacy)). Supabase: not documented for deleted users; Pro keeps 7 days of daily backups ([backups](https://supabase.com/docs/guides/platform/backups)) |
+
+- The API never stores email, name, avatar or phone, and never keys on email
+  (Apple's hidden email is a relay address given only on first consent).
+- A successful account deletion removes the API database rows at once. If
+  it stops after the provider user is deleted, the row and its favorites
+  stay until a retry or the next daily reconciliation run, or until a person
+  clears them when that run aborts at its safety bound. Deletion is not
+  immediate at the provider: Firebase may hold the deleted identity in backups for up to 180
+  days. The privacy policy must state this period.
+- Firebase processes auth data in the United States. For a user in Taiwan
+  that is a cross-border transfer; the privacy policy must say so. See the
+  residency trade-off in the OpenSpec design.
+- Recent searches stay session-only and are never synced. Precise location
+  never enters an account, favorite, log or analytics record.
+- Logs may contain the internal user id. They never contain tokens, email,
+  favorite lists or precise coordinates.
+
+### Account deletion and export
+- In-app "Delete account" with confirmation revokes the Sign in with Apple
+  token whenever Apple is linked to the account (with Firebase the app re-authenticates with Apple to
+  do this), then calls `DELETE /api/v1/me`, which revokes provider refresh
+  tokens, deletes the provider user, then deletes the user row and its
+  favorites. Each step treats "not found" as success, so a retry converges.
+  No soft delete. `DELETE /me` requires a sign-in (`auth_time`) from the
+  last 5 minutes; otherwise it returns 401 and the app re-authenticates.
+  `DELETE /me` and `POST /me/session` serialize per
+  `(issuer, subject)`, so a concurrent sign-in cannot leave a row behind. A
+  daily job deletes a `users` row only when the provider answers
+  user-not-found for it, and deletes nothing if more than max(10, 1% of
+  rows) are unmatched in one run (a sign of a misconfigured credential).
+- The app reports deletion only after the API confirms it, and shows a
+  retryable failure when offline or on error.
+- Google Play requires a deletion path outside the app: a web page with a
+  contact method, delivered with the auth implementation.
+- `GET /api/v1/me/export` returns the user's internal id, creation time and
+  favorite `storeId`s as JSON.
+- Before release: privacy policy, App Store privacy labels and Play Data
+  safety must list the data above.

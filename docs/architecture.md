@@ -10,9 +10,9 @@
 | Maps | Google Maps SDK for iOS and Android |
 | API | REST, versioned under `/api/v1` |
 | Architecture | Modular monolith + provider adapters |
-| Database | Deferred until a persistence use case exists |
+| Database | Deferred to #45; first use case is account favorites (#44) |
 | Observability | OpenTelemetry baseline |
-| Authentication | Deferred pending Phase 2 account decision |
+| Authentication | Optional Apple + Google sign-in through a hosted service; Firebase Authentication recommended, pending owner confirmation before #45 (#44, [`add-user-accounts`](../openspec/changes/add-user-accounts/design.md)) |
 
 See GitHub Issues #1, #2 and #3 for decision rationale and alternatives.
 
@@ -117,3 +117,15 @@ The user's query coordinates are user location data, not Places content. They ne
 - Apply timeout/retry/circuit behavior at provider boundaries.
 - Avoid storing precise user location by default.
 - Redact location/secrets from logs where not operationally required.
+
+## Authentication
+
+Sign-in is optional; anonymous use keeps every current feature. The app signs
+in with the hosted provider's Flutter SDK and sends the provider ID token as a
+bearer token. The API validates it with ASP.NET Core `JwtBearer` (signature,
+issuer, audience, lifetime) and maps `(issuer, subject)` to an internal user
+id. Only `/api/v1/me` routes require a token; `/api/v1/stores/*` ignore it.
+
+The `JwtBearer` signing-key cache holds the provider's public keys, not Places
+content, so it is outside the provider caching policy above. Account data and
+deletion rules are in [security-privacy.md](security-privacy.md#accounts).
