@@ -27,6 +27,7 @@ nearby-search mapping.
 ## Normalized categories — v1
 - food.restaurant
 - food.cafe
+- food.bar
 - food.bakery
 - retail.convenience
 - retail.supermarket
