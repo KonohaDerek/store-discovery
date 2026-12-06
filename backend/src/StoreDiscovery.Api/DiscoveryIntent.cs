@@ -83,6 +83,7 @@ public static class DiscoveryIntent
             OpenNow = applied.OpenNow,
             Area = query.Area,
             Cursor = query.Cursor,
+            PreferredCategories = query.PreferredCategories,
         };
 
         return (merged, parsed with { Applied = applied, Unsupported = unsupported, RadiusPhrase = null });

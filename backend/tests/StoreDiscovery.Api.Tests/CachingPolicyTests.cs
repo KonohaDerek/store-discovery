@@ -17,6 +17,8 @@ public sealed class CachingPolicyTests : IClassFixture<WebApplicationFactory<Pro
     [Theory]
     [InlineData("/api/v1/stores/discover?q=cafe&area=Taipei", HttpStatusCode.OK)]
     [InlineData("/api/v1/stores/discover?q=cafe", HttpStatusCode.BadRequest)]
+    [InlineData("/api/v1/stores/discover?q=cafe&area=Taipei&preferredCategories=food.cafe", HttpStatusCode.OK)]
+    [InlineData("/api/v1/stores/discover?q=cafe&area=Taipei&preferredCategories=other", HttpStatusCode.BadRequest)]
     [InlineData("/api/v1/stores/sample-cafe-1", HttpStatusCode.OK)]
     [InlineData("/api/v1/stores/missing-store", HttpStatusCode.NotFound)]
     public async Task Store_responses_are_not_cacheable(string path, HttpStatusCode expectedStatus)

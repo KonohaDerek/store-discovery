@@ -2,8 +2,9 @@
 
 Part of #46. This is the session-only preference model the owner settled on
 2026-12-05. #110 (API), #111 (profile), #112 (controls), #113 (analytics) and
-the boost in #47 build against it. Those issues are later work; nothing here
-is implemented yet. The OpenSpec change is
+the boost in #47 build against it. #110 is implemented: the API accepts and
+validates `preferredCategories` and passes them to a no-op ranking step. The
+other issues are later work. The OpenSpec change is
 [personalization-session-preferences](../openspec/changes/personalization-session-preferences/).
 
 ## Signals
