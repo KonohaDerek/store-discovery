@@ -100,7 +100,8 @@ comma-separated. The API SHALL merge both forms in order, trim each token, drop
 empty tokens, match v1 IDs ignoring case and canonicalize to the lower-case ID,
 de-duplicate keeping the first position, then count. More than 5 IDs, an
 unknown ID or `other` SHALL return 400 `INVALID_PREFERRED_CATEGORIES` with a
-message that names no value. A parameter with only empty tokens SHALL be
+message that names no value. Aliases such as `cafe` SHALL NOT be accepted;
+only canonical v1 IDs match, ignoring case. A parameter with only empty tokens SHALL be
 treated as absent.
 
 #### Scenario: Mixed forms and duplicates

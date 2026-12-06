@@ -37,7 +37,8 @@ A category the adapter does not know is sent unchanged.
 2. Trim each token and drop empty ones. Only empty tokens means the
    parameter is absent.
 3. Match each token against the v1 IDs in [domain.md](domain.md), ignoring
-   case, and use the lower-case ID.
+   case, and use the lower-case ID. Aliases such as `cafe` are not accepted;
+   only canonical v1 IDs match.
 4. Drop duplicates, keeping the first position, then count.
 
 More than 5 IDs, an unknown ID or `other` returns 400
