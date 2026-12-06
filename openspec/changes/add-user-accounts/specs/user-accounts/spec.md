@@ -230,7 +230,9 @@ The app SHALL offer in-app account deletion with a confirmation step, calling
 provider requires; with Firebase the app re-authenticates with Apple and
 revokes before calling the API. The API SHALL revoke the provider's refresh
 tokens, delete the provider user, then delete the user row with its
-favorites. `POST /me/session` and `DELETE /me` SHALL serialize per
+favorites. `DELETE /me` SHALL require the token's `auth_time` to be at most
+5 minutes old and SHALL otherwise return 401, after which the app
+re-authenticates and calls it again. `POST /me/session` and `DELETE /me` SHALL serialize per
 `(issuer, subject)`: a session call holds the lock from its provider check
 through its insert, and a deletion holds it for all its steps. Each step SHALL
 treat "not found" as success so a retry converges:
@@ -247,9 +249,14 @@ outside the app SHALL exist for Google Play.
 - **WHEN** a signed-in user confirms deletion and the API returns success
 - **THEN** the user row, its favorites and the provider user are gone and the app is anonymous
 
+#### Scenario: Stale sign-in
+
+- **WHEN** `DELETE /me` receives a valid token whose `auth_time` is more than 5 minutes old
+- **THEN** it returns 401, deletes nothing, and the app re-authenticates before retrying
+
 #### Scenario: Retry after partial failure
 
-- **WHEN** deletion fails after the provider user is deleted but before the user row is deleted, and the user retries
+- **WHEN** deletion fails after the provider user is deleted but before the user row is deleted, and the user retries with a token whose `auth_time` is still within 5 minutes
 - **THEN** the retry completes the remaining steps and returns success
 
 #### Scenario: Sign-in after deletion stopped early

@@ -114,9 +114,17 @@ anything here over the three above for an Apple + Google only app).
   sign-in returns the same account, which the app showed as not deleted.
   Stopped after, no new token can map to the row (the provider issues a new
   subject on the next sign-in), so it is an orphan: a retry with the same
-  token removes it, and #45's reconciliation job catches the rest. The
+  token within the 5-minute `auth_time` window removes it, and #45's
+  reconciliation job catches the rest. The
   opposite order could leave a provider user whose next sign-in silently
   creates a new empty row.
+- **`DELETE /me` needs a sign-in from the last 5 minutes.** The API deletes
+  through the Admin SDK, which skips the recent-login rule that the client
+  `delete()` enforces, so without this any unexpired token (up to 1 hour
+  old, or copied off a device) could delete the account. Five minutes covers
+  re-authenticating and tapping through the confirmation; older `auth_time`
+  gets 401 and the app re-authenticates first. Apple users re-authenticate
+  for token revocation anyway.
 - **Session and deletion serialize per `(issuer, subject)`.** Without it,
   `POST /me/session` can pass `checkRevoked`, then a concurrent `DELETE /me`
   revokes and deletes, then the session inserts a row for a deleted user. A

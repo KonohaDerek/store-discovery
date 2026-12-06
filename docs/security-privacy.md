@@ -106,7 +106,9 @@ confirmation before #45 (runner-up Supabase Auth).
   do this), then calls `DELETE /api/v1/me`, which revokes provider refresh
   tokens, deletes the provider user, then deletes the user row and its
   favorites. Each step treats "not found" as success, so a retry converges.
-  No soft delete. `DELETE /me` and `POST /me/session` serialize per
+  No soft delete. `DELETE /me` requires a sign-in (`auth_time`) from the
+  last 5 minutes; otherwise it returns 401 and the app re-authenticates.
+  `DELETE /me` and `POST /me/session` serialize per
   `(issuer, subject)`, so a concurrent sign-in cannot leave a row behind. A
   periodic job deletes any `users` row whose provider user no longer exists.
 - The app reports deletion only after the API confirms it, and shows a
