@@ -16,7 +16,7 @@ Coordinates, areas, store names and free text are never signals.
 The app keeps an **accumulated, in-memory signal record**, not a
 recomputation from current favorites. Each signal holds:
 
-- its source: a favorite `storeId`, or a recent search;
+- its source: a favorite `storeId`, or a recent-search entry;
 - the v1 category IDs it adds to;
 - the time it was recorded.
 
@@ -25,8 +25,13 @@ recomputation from current favorites. Each signal holds:
 | Favorite a store | One signal from that `storeId`: +2 for each distinct v1 category of the store, each counted once. Other categories add nothing. |
 | Unfavorite a store | That store's signal is removed. |
 | A search is added to recent searches | +1 for `interpretation.applied.category` when it is a v1 ID. Without an applied category, +1 for the typed category only when it is exactly a v1 ID. Otherwise nothing. |
+| A recent search leaves the list (pushed out of the 5, or replaced by the same search repeated) | Its signal is removed. |
 | Clear recent searches | Every recent-search signal is removed. |
-| Clear preferences | The record is emptied. Favorites and recent searches are not deleted. |
+| Clear preferences | The record is emptied. Favorites and recent searches are not deleted. Entries already in recent searches no longer count; entries added afterwards do. |
+
+A search signal lives only while its entry is in recent searches, so at most
+5 search signals exist. The source is "the category of recent searches"
+(#109), and the cap keeps repeated searches from outweighing favorites.
 
 The `storeId` lets an unfavorite remove the right signal. It never leaves the
 device as a preference.

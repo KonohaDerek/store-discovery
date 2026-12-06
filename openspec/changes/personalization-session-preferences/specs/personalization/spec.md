@@ -4,7 +4,9 @@
 
 The app SHALL keep an in-memory record of preference signals for the current
 session only. Each signal SHALL hold its source (a favorite `storeId` or a
-recent search), its v1 category IDs and its time. Only v1 category IDs from
+recent-search entry), its v1 category IDs and its time. A search signal SHALL
+exist only while its entry is in recent searches, so at most 5 search signals
+exist. Only v1 category IDs from
 `docs/domain.md`, excluding `other`, SHALL be recorded. Provider raw types SHALL
 never be recorded.
 
@@ -28,6 +30,11 @@ never be recorded.
 - **WHEN** a search is added to recent searches, has no applied category and its typed category is exactly a v1 ID
 - **THEN** the record gains a signal adding 1 to that ID
 - **AND** any other typed category adds nothing
+
+#### Scenario: Recent search leaves the list
+
+- **WHEN** a recent-search entry is pushed out of the 5 entries, or replaced by the same search repeated
+- **THEN** that entry's signal is removed from the record
 
 #### Scenario: Clearing recent searches
 
@@ -84,6 +91,7 @@ record and SHALL NOT delete favorites or recent searches.
 - **WHEN** the user clears preferences
 - **THEN** the next search has no `preferredCategories`
 - **AND** favorites and recent searches are unchanged
+- **AND** entries already in recent searches no longer count, while entries added afterwards do
 
 ### Requirement: preferredCategories wire parsing
 
