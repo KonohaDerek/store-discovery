@@ -111,10 +111,12 @@ Only `POST /api/v1/me/session` SHALL create a user. On every call,
 including when `(issuer, subject)` is already mapped, it SHALL confirm with
 the provider that the token has not been revoked and the provider user still
 exists, and SHALL return 401 when either check fails. When both pass it SHALL
-return the existing user or create one. Other `/me` routes SHALL NOT call the
-provider, so they accept a revoked token until it expires. Every other `/me` route except `DELETE /api/v1/me` SHALL
-return 401 when no user row exists for a verified token. No route other than
-`POST /me/session` SHALL create one.
+return the existing user or create one. Other `/me` routes SHALL NOT check
+revocation with the provider, so they accept a revoked token until it
+expires; `DELETE /api/v1/me` relies on this so its retry with the same token
+succeeds after its first attempt revoked it. Every other `/me` route except
+`DELETE /api/v1/me` SHALL return 401 when no user row exists for a verified
+token. No route other than `POST /me/session` SHALL create one.
 
 #### Scenario: First session
 
