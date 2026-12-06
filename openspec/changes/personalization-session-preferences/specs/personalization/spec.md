@@ -25,7 +25,7 @@ never be recorded.
 
 #### Scenario: Recent search with only a typed category
 
-- **WHEN** a search has no applied category and the typed category is exactly a v1 ID
+- **WHEN** a search is added to recent searches, has no applied category and its typed category is exactly a v1 ID
 - **THEN** the record gains a signal adding 1 to that ID
 - **AND** any other typed category adds nothing
 
