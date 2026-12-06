@@ -5,9 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:store_discovery/analytics/analytics.dart';
 import 'package:store_discovery/api/discovery_api_client.dart';
 import 'package:store_discovery/main.dart';
-import 'package:store_discovery/personalization/preference_profile.dart';
 
-import 'analytics_schema_test.dart' show RecordingAnalyticsSink;
+import 'analytics_schema_test.dart'
+    show RecordingAnalyticsSink, allowedFields, envelope;
 import 'discovery_smoke_test.dart' show FixtureLocationService, reveal;
 
 const cafe = StoreSummary(
@@ -15,6 +15,15 @@ const cafe = StoreSummary(
   name: 'North Gate Coffee',
   categories: ['food.cafe', 'other'],
   distanceMeters: 350,
+  addressSummary: 'Taipei',
+  openState: 'open',
+);
+
+const bar = StoreSummary(
+  storeId: 'store-bar',
+  name: 'Corner Pub',
+  categories: ['food.bar'],
+  distanceMeters: 500,
   addressSummary: 'Taipei',
   openState: 'open',
 );
@@ -30,6 +39,8 @@ class PreferenceClient extends DiscoveryApiClient {
   final holds = <Completer<void>>[];
   List<StoreSummary> items = const [cafe];
   bool fail = false;
+  // Answers like a 400 INVALID_PREFERRED_CATEGORIES when preferences are sent.
+  bool rejectPreferences = false;
 
   @override
   Future<DiscoveryResponse> discover({
@@ -44,7 +55,7 @@ class PreferenceClient extends DiscoveryApiClient {
   }) async {
     sent.add(preferredCategories);
     if (holds.isNotEmpty) await holds.removeAt(0).future;
-    if (fail) {
+    if (fail || (rejectPreferences && preferredCategories.isNotEmpty)) {
       throw const DiscoveryApiException(
         DiscoveryFailure.unavailable,
         'Fixture failure.',
@@ -90,6 +101,15 @@ Future<void> searchIn(
   await tester.enterText(find.byType(TextField).last, area);
   await tester.tap(find.text('Search'));
   await tester.pumpAndSettle();
+}
+
+/// Favorites a bar from a search that adds no search signal, so food.bar
+/// holds 2 from the oldest signal; later results are the cafe again.
+Future<void> favoriteBar(WidgetTester tester, PreferenceClient client) async {
+  client.items = const [bar];
+  await searchIn(tester, 'nightlife');
+  await tapVisible(tester, find.byTooltip('Add to favorites'));
+  client.items = const [cafe];
 }
 
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
@@ -265,6 +285,8 @@ void main() {
     expect(client.sent.last, ['food.cafe']);
   });
 
+  // The record belongs to the disposed page, so what it would have recorded
+  // cannot be observed; this only checks that a late response throws nothing.
   testWidgets('a response after the page is gone does not touch it', (
     tester,
   ) async {
@@ -290,6 +312,7 @@ void main() {
         appliedCategories: {'bread': 'food.bakery', 'latte': 'food.cafe'},
       );
       await pumpApp(tester, client);
+      await favoriteBar(tester, client);
       await searchIn(tester, 'bread');
       await searchIn(tester, 'latte');
 
@@ -311,9 +334,40 @@ void main() {
       expect(find.text('latte · Taipei'), findsOneWidget);
       await searchIn(tester, 'anything');
 
-      // One signal each, bread newest; a duplicate would score 2.
+      // The older favorite (2) leads only while each search scores 1.
+      expect(client.sent, hasLength(6));
+      expect(client.sent.last, ['food.bar', 'food.bakery', 'food.cafe']);
+    },
+  );
+
+  testWidgets(
+    'a recent search tapped twice and answered out of order counts once',
+    (tester) async {
+      final client = PreferenceClient(
+        appliedCategories: {'bread': 'food.bakery'},
+      );
+      await pumpApp(tester, client);
+      await favoriteBar(tester, client);
+      await searchIn(tester, 'bread');
+
+      final first = Completer<void>();
+      final second = Completer<void>();
+      client.holds.addAll([first, second]);
+      await reveal(tester, find.text('bread · Taipei'));
+      await tester.tap(find.text('bread · Taipei'));
+      await tester.pump();
+      await tester.tap(find.text('bread · Taipei'));
+      await tester.pump();
+      second.complete();
+      await tester.pump();
+      first.complete();
+      await tester.pumpAndSettle();
+      await reveal(tester, find.text('bread · Taipei'));
+      expect(find.text('bread · Taipei'), findsOneWidget);
+      await searchIn(tester, 'anything');
+
       expect(client.sent, hasLength(5));
-      expect(client.sent.last, ['food.bakery', 'food.cafe']);
+      expect(client.sent.last, ['food.bar', 'food.bakery']);
     },
   );
 
@@ -344,12 +398,40 @@ void main() {
     await searchIn(tester, 'latte');
 
     expect(client.sent.last, ['food.cafe']);
+    expect(sink.events, isNotEmpty);
     for (final event in sink.events) {
-      expect(event.keys, isNot(contains('personalized')));
+      expect(event.keys.toSet(), {
+        ...envelope,
+        ...allowedFields[event['event']]!,
+      });
       for (final value in event.values) {
-        expect(preferenceCategories, isNot(contains(value)));
-        expect(value, isNot(cafe.storeId));
+        expect('$value', isNot(contains('food.')));
+        expect('$value', isNot(contains(cafe.storeId)));
       }
     }
+  });
+
+  testWidgets('a rejected preference shows the failure without a retry', (
+    tester,
+  ) async {
+    final client = PreferenceClient()..rejectPreferences = true;
+    await pumpApp(tester, client);
+    await searchIn(tester, 'coffee');
+    await tapVisible(tester, find.byTooltip('Add to favorites'));
+
+    await searchIn(tester, 'coffee');
+
+    expect(client.sent, [
+      isEmpty,
+      ['food.cafe'],
+    ]);
+    await reveal(
+      tester,
+      find.text('The discovery service is unavailable. Try again.'),
+    );
+    expect(
+      find.text('The discovery service is unavailable. Try again.'),
+      findsOneWidget,
+    );
   });
 }
