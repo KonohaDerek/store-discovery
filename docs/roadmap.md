@@ -128,6 +128,11 @@ GitHub Issues are the source of truth for execution. This document defines order
 ## Phase 3 — Intelligent Discovery
 
 - #46 Preference model
+  - #109 Preference model spec ([personalization.md](personalization.md))
+  - #110 `preferredCategories` API input (planned)
+  - #111 Session preference profile (planned)
+  - #112 Personalization switch and clear action (planned)
+  - #113 `personalized` analytics flag (planned)
 - #47 Preference-aware ranking
 - #48 Natural-language discovery intent
 - #49 Recommendation explanations

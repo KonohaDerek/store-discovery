@@ -15,6 +15,20 @@
 - Device coordinates are never included in recent-search history.
 - History is limited to five entries and can be cleared from the search screen.
 
+## Personalization
+- Preferences are session-only, in memory, built from v1 category IDs only,
+  and cleared on app restart. See [personalization.md](personalization.md).
+- Personalization is on by default. While it is off, no preference is sent
+  and no new signal is recorded; signals already in the record are kept and
+  removals still apply. "Clear preferences" empties the record at any time.
+- Preferred category IDs leave the device in the discovery GET query string
+  by design. Nothing else is added to the request.
+- The API never logs or stores the values, only their count, and the count is
+  never a metric tag. Logs outside the app can still capture the query
+  string; see the [residual risk](analytics.md#residual-risk).
+- Analytics records only whether a search was personalized, never the
+  categories or their count.
+
 ## Secrets
 - Never commit API keys, tokens, signing material or service credentials.
 - Repository contains only variable names/examples.

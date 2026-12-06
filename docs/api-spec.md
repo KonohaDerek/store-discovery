@@ -17,6 +17,8 @@ Query parameters:
   `openState: open` are returned
 - `area`: manual area alternative
 - `cursor`: optional pagination cursor
+- `preferredCategories`: optional ranking input, at most 5 v1 category IDs,
+  repeated or comma-separated. See [Preferred categories](#preferred-categories).
 
 At least one of `q`, `category` or `intent`, plus usable location/area, must be supplied.
 
@@ -25,6 +27,23 @@ Google type and `lat`/`lng` are given. Otherwise it goes to text search, which
 sends the category's English place word, plus `in <area>` when only `area` is
 given: `category=food.cafe&area=台北` sends `cafe in 台北`, never `food.cafe`.
 A category the adapter does not know is sent unchanged.
+
+### Preferred categories
+
+`preferredCategories` carries the session preferences described in
+[personalization.md](personalization.md). The API parses it like this:
+
+1. Merge the repeated and comma-separated forms in order.
+2. Trim each token and drop empty ones. Only empty tokens means the
+   parameter is absent.
+3. Match each token against the v1 IDs in [domain.md](domain.md), ignoring
+   case, and use the lower-case ID. Aliases such as `cafe` are not accepted;
+   only canonical v1 IDs match.
+4. Drop duplicates, keeping the first position, then count.
+
+More than 5 IDs, an unknown ID or `other` returns 400
+`INVALID_PREFERRED_CATEGORIES`. Preferred categories never filter results or
+change the provider request.
 
 ### Response
 
@@ -175,6 +194,7 @@ Provider-specific errors must not leak directly to mobile clients.
 | --- | --- | --- |
 | `INVALID_DISCOVERY_QUERY` | 400 | Missing or invalid params, an `intent` over 200 characters, or `intent` together with `q`. |
 | `UNSUPPORTED_DISCOVERY_INTENT` | 400 | The `intent` leaves neither a store type nor a keyword, for example `適合帶小孩的`. Message: "Add a store type or keyword." |
+| `INVALID_PREFERRED_CATEGORIES` | 400 | `preferredCategories` has more than 5 IDs, an unknown ID or `other`. The message names no value. |
 | `STORE_NOT_FOUND` | 404 | No store has the requested `storeId`. |
 | `DISCOVERY_PROVIDER_UNAVAILABLE` | 503 | The store provider failed. |
 
