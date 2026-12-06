@@ -121,7 +121,13 @@ anything here over the three above for an Apple + Google only app).
   Stopped after, no new token can map to the row (the provider issues a new
   subject on the next sign-in), so it is an orphan: a retry with the same
   token within the 5-minute `auth_time` window removes it, and #45's
-  reconciliation job catches the rest. The
+  daily reconciliation job catches the rest. That job deletes a row only on
+  an explicit user-not-found and aborts above max(10, 1% of rows) unmatched:
+  a real orphan needs a deletion that failed between two calls and was not
+  retried, so a run should see a handful at most, while a credential for the
+  wrong project or a half-done provider migration makes most rows unmatched
+  and would otherwise delete every account's favorites with no soft delete
+  to recover from. The
   opposite order could leave a provider user whose next sign-in silently
   creates a new empty row.
 - **`DELETE /me` needs a sign-in from the last 5 minutes.** The API deletes

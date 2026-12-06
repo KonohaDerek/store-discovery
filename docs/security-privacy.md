@@ -85,14 +85,17 @@ confirmation before #45 (runner-up Supabase Auth).
 
 | Data | Purpose | Held by | Region | Retention |
 |---|---|---|---|---|
-| Internal user id, token issuer and subject, created time | Map a sign-in to favorites | Store Discovery API database | Chosen in #45 | Until account deletion; backups at most 30 days |
+| Internal user id, token issuer and subject, created time | Map a sign-in to favorites | Store Discovery API database | Chosen in #45 | Until account deletion; after a partial deletion, until the next daily reconciliation run; backups at most 30 days |
 | Favorite `storeId`s | Sync favorites across devices | Store Discovery API database | Chosen in #45 | Until unfavorite or account deletion; backups at most 30 days |
 | Apple/Google identity (email, name, provider UID) | Sign-in | Auth provider | Firebase: United States; Supabase: chosen project region | Firebase: removed from live and backup systems within 180 days after deletion starts; logged IP addresses kept a few weeks ([Firebase privacy](https://firebase.google.com/support/privacy)). Supabase: not documented for deleted users; Pro keeps 7 days of daily backups ([backups](https://supabase.com/docs/guides/platform/backups)) |
 
 - The API never stores email, name, avatar or phone, and never keys on email
   (Apple's hidden email is a relay address given only on first consent).
-- Account deletion is immediate in the API database, but not at the
-  provider: Firebase may hold the deleted identity in backups for up to 180
+- A successful account deletion removes the API database rows at once. If
+  it stops after the provider user is deleted, the row and its favorites
+  stay until a retry or the next daily reconciliation run, or until a person
+  clears them when that run aborts at its safety bound. Deletion is not
+  immediate at the provider: Firebase may hold the deleted identity in backups for up to 180
   days. The privacy policy must state this period.
 - Firebase processes auth data in the United States. For a user in Taiwan
   that is a cross-border transfer; the privacy policy must say so. See the
@@ -112,7 +115,9 @@ confirmation before #45 (runner-up Supabase Auth).
   last 5 minutes; otherwise it returns 401 and the app re-authenticates.
   `DELETE /me` and `POST /me/session` serialize per
   `(issuer, subject)`, so a concurrent sign-in cannot leave a row behind. A
-  periodic job deletes any `users` row whose provider user no longer exists.
+  daily job deletes a `users` row only when the provider answers
+  user-not-found for it, and deletes nothing if more than max(10, 1% of
+  rows) are unmatched in one run (a sign of a misconfigured credential).
 - The app reports deletion only after the API confirms it, and shows a
   retryable failure when offline or on error.
 - Google Play requires a deletion path outside the app: a web page with a
