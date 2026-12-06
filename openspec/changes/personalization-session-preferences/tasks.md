@@ -8,7 +8,7 @@
 ## 2. API (#110)
 
 - [x] 2.1 Parse `preferredCategories` per the wire rules and return 400 `INVALID_PREFERRED_CATEGORIES` on invalid input
-- [x] 2.2 Log only the count of preferred categories, never the values, and never use the count as a metric tag
+- [x] 2.2 Never record preferred category values: #110 adds no log line and no count log; any later app log or trace may carry only the count; no metric uses the values or the count as a tag
 - [x] 2.3 Keep ordering byte-for-byte unchanged until #47 adds the boost
 
 ## 3. Mobile profile (#111)
