@@ -53,8 +53,9 @@ favorite_merges
   PRIMARY KEY (user_id, merge_key)
 ```
 
-`request_hash` is the SHA-256 of the batch's sorted, de-duplicated
-`storeId`s. A retried merge whose key and hash are already here returns the
+`request_hash` is the SHA-256 of the batch's `storeId`s, ordinal-sorted and
+de-duplicated, each written as a 4-byte big-endian length followed by its
+UTF-8 bytes, so no two batches share an encoding. A retried merge whose key and hash are already here returns the
 first result without applying the batch again, so a lost response cannot
 bring back a favorite another device removed. The same key with another hash
 gets 409 `MERGE_KEY_REUSED`. Kept until account deletion.
@@ -67,6 +68,9 @@ gets 409 `MERGE_KEY_REUSED`. Kept until account deletion.
   `backend/src/StoreDiscovery.Api/Migrations`, numbered and applied in order
   by the API's `migrate` verb before a deploy and in tests, never at startup.
   The anonymous API starts and serves with no database.
+- DbUp records applied scripts in its own `schemaversions` table, so a
+  second run applies nothing; the verb holds `pg_advisory_lock` so
+  concurrent runs apply each script once.
 - Daily backups are kept 8 days, with 7 days of point-in-time recovery logs.
 
 The reasons, the merge and favorites contract, offline edits while signed

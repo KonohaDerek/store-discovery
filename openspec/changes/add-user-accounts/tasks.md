@@ -8,9 +8,9 @@
 
 ## 2. Persistence (#45)
 
-- [ ] 2.1 Choose the database and hosting region, and record backup retention (at most 30 days)
-- [ ] 2.2 Create `users`, `favorite_stores` and `favorite_merges` with `UNIQUE (auth_issuer, auth_subject)` and `ON DELETE CASCADE`
-- [ ] 2.3 Define the merge endpoint with its idempotency key, and own every remaining retried-merge case and how offline edits made while signed in reconcile (tombstones or equivalent)
+- [x] 2.1 Choose the database and hosting region, and record backup retention (at most 30 days)
+- [x] 2.2 Create `users`, `favorite_stores` and `favorite_merges` with `UNIQUE (auth_issuer, auth_subject)` and `ON DELETE CASCADE`
+- [x] 2.3 Define the merge endpoint with its idempotency key, and own every remaining retried-merge case and how offline edits made while signed in reconcile (tombstones or equivalent)
 - [ ] 2.4 Persist local favorites on the device so anonymous favorites survive restart
 - [ ] 2.5 Add a daily reconciliation job that deletes a `users` row only when the provider explicitly answers user-not-found for it (Firebase `auth/user-not-found`; any other error keeps the row), and that deletes nothing and alerts when a run finds more than max(10, 1% of rows) unmatched
 - [ ] 2.6 Decide how a favorite whose Place ID returns `STORE_NOT_FOUND` is shown, refreshed or removed
