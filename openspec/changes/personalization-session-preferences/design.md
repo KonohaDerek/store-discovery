@@ -26,8 +26,9 @@ persistence, accounts or sync; any model-based inference.
   statement than one search.
 - **Clear preferences empties the record only.** Favorites and recent
   searches are user data with their own clear actions.
-- **Off means no collection.** Nothing is recorded while off, so turning it on
-  again does not resurrect old behaviour.
+- **Off means no collection.** Switching off empties the record and nothing
+  is recorded while off, so turning it on again does not resurrect old
+  behaviour.
 - **Total order for the top 5.** Score, then latest signal, then category ID
   ordinal, so the same record always sends the same parameter.
 - **Strict wire parsing.** An unknown ID, `other` or more than 5 is a 400, not
@@ -39,5 +40,5 @@ persistence, accounts or sync; any model-based inference.
   types, so favorites from Google rarely carry the other categories. Recent
   searches still do.
 - Preferred categories travel in the GET query string, which access logs
-  outside the app can capture. This is the residual risk already recorded in
-  `docs/analytics.md`.
+  outside the app can capture. This is the same residual risk
+  `docs/analytics.md` records for `q`, `area`, `lat` and `lng`.

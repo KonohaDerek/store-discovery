@@ -64,8 +64,9 @@ is stored on the server. Privacy rules are in
 ## Controls
 
 - Personalization is **on by default**.
-- A settings switch turns it off. While off, no parameter is sent and no
-  signal is recorded. Turning it on again starts collecting from then.
+- A settings switch turns it off. Turning it off empties the signal record.
+  While off, no parameter is sent and no signal is recorded. Turning it on
+  again starts collecting from then.
 - **Clear preferences** empties the signal record only. Favorites and recent
   searches stay, and only signals recorded after the clear count. The next
   search after a clear has no `preferredCategories` until a new signal arrives.
@@ -94,6 +95,7 @@ ranking.
 
 - #47 compares baseline and preference ordering offline on fixed provider
   responses.
-- #113 adds a `personalized` boolean to search analytics, so result → detail
+- #113 adds a `personalized` boolean to search analytics, true when the
+  request carried `preferredCategories`, so result → detail
   and detail → navigation rates can be compared between personalized and
   non-personalized searches. It never records the categories or their count.

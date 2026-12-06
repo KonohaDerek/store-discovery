@@ -57,8 +57,9 @@ the top 5 as `preferredCategories`. An empty record SHALL send no parameter.
 
 ### Requirement: Personalization controls
 
-Personalization SHALL be on by default. While it is off, the app SHALL send no
-`preferredCategories` and SHALL record no signal. "Clear preferences" SHALL
+Personalization SHALL be on by default. Switching it off SHALL empty the
+signal record. While it is off, the app SHALL send no `preferredCategories` and
+SHALL record no signal. "Clear preferences" SHALL
 empty the signal record and SHALL NOT delete favorites or recent searches.
 
 #### Scenario: Switched off
@@ -68,8 +69,8 @@ empty the signal record and SHALL NOT delete favorites or recent searches.
 
 #### Scenario: Switched on again
 
-- **WHEN** personalization is turned on again
-- **THEN** only signals from then on count
+- **WHEN** personalization is switched off and then on again
+- **THEN** the record is empty and only signals from then on count
 
 #### Scenario: Clear preferences
 
@@ -118,7 +119,8 @@ current `openStateThenDistance` ordering.
 
 The API SHALL NOT log or store `preferredCategories` values; it MAY log their
 count, and the count SHALL NOT be a metric tag. Analytics SHALL record only a
-`personalized` boolean, never the categories or their count.
+`personalized` boolean, true when the request carried `preferredCategories`,
+never the categories or their count.
 
 #### Scenario: Logged request
 
