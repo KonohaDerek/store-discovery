@@ -4,7 +4,7 @@
 - [x] 1.2 Replace "Future accounts" with "Accounts" in `docs/security-privacy.md`
 - [x] 1.3 Record the Authentication decision in `docs/architecture.md`
 - [x] 1.4 Describe `users` and `favorite_stores` in `docs/database.md`
-- [ ] 1.5 Owner confirms the provider before #45 starts
+- [x] 1.5 Owner confirms the provider before #45 starts
 
 ## 2. Persistence (#45)
 
@@ -23,7 +23,7 @@
 - [ ] 3.4 Inject the provider admin credential as a backend-only secret
 - [ ] 3.5 Update `docs/api-spec.md` with the `/me` routes and error codes
 - [ ] 3.6 Keep `/api/v1/stores/*` unchanged with or without a token; add a test with a forged token
-- [ ] 3.7 Create the provider project with its "One account per email address" setting on, and confirm on it that Apple then Google with a non-Gmail email raises `account-exists-with-different-credential` while Apple then Google with an `@gmail.com` address links both to the same uid
+- [ ] 3.7 Create the provider project with its "One account per email address" setting on, and confirm on it that Apple then Google with a non-Gmail email raises `account-exists-with-different-credential` while Apple then Google with an `@gmail.com` address links both to the same uid; also confirm the reverse order: Google first with a non-Gmail (Workspace) address, then Apple with the same email, unlinks Google, so a later Google sign-in raises `account-exists-with-different-credential`
 
 ## 4. Mobile (auth implementation ticket)
 
@@ -31,7 +31,8 @@
 - [ ] 4.2 Merge anonymous favorites on sign-in with one idempotency key per batch, persisted on the device with the batch and reused on retry, reload account favorites from the server after the merge instead of showing its response, refresh account favorites on open and foreground, never re-upload the cache
 - [ ] 4.3 Sign-out clears account favorites on the device and keeps anonymous favorites whose merge is unconfirmed
 - [ ] 4.4 Account deletion with confirmation, Apple token revocation whenever Apple is linked (also when signed in with Google), re-authentication right before `DELETE /api/v1/me` (its `auth_time` must be within 5 minutes), and a retryable failure state
-- [ ] 4.5 Choose the Apple token revocation path for Apple-signed-in users deleting from Android
+- [ ] 4.5 Choose the Apple token revocation path for users whose account has Apple linked and who delete from Android
+- [ ] 4.6 Keep a per-user outbox on the device for favorite and unfavorite intents made while signed in: the last intent per `storeId` wins, replay as idempotent `PUT` or `DELETE` in order once online, remove an intent after a 2xx, attempt one flush on sign-out and then discard it with the account cache, never apply it to another account, and never re-upload the favorites set (`design.md`, "Offline edits while signed in")
 
 ## 5. Store and privacy (auth implementation ticket)
 

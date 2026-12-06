@@ -14,8 +14,7 @@ accounts on a hosted auth service, not self-built auth.
 token verification, user creation, favorite migration, sign-out, deletion and
 export rules so #45 and the auth implementation cannot diverge.
 
-**Non-Goals:** any code, provider project or key; the database choice and
-region (#45); email/password, phone or other sign-in methods; syncing recent
+**Non-Goals:** any code, provider project or key; email/password, phone or other sign-in methods; syncing recent
 searches or preferences; web clients.
 
 ## Provider comparison
@@ -50,7 +49,7 @@ anything here over the three above for an Apple + Google only app).
 ## Decisions
 
 - **Provider: Firebase Authentication with Apple and Google; runner-up
-  Supabase Auth.** Recommended, pending owner confirmation before #45. It is
+  Supabase Auth.** Confirmed by the owner on 2026-12-06. It is
   $0 through 50k MAU, its Flutter SDK is first-party, `checkRevoked` gives the
   API a direct revocation check, and it keeps us on one vendor with Places and
   Maps. Supabase is the runner-up: it can keep auth data in Singapore or Tokyo,
@@ -106,7 +105,8 @@ anything here over the three above for an Apple + Google only app).
   sync cannot express a removal made on another device: the stale cache would
   resurrect it. So the union runs once, for favorites saved before sign-in,
   and the server is the source of truth afterwards. Offline edits while
-  signed in (tombstones) are #45's to design.
+  signed in go through a device outbox, not tombstones; see "Offline edits
+  while signed in" under [Persistence decisions](#persistence-decisions-45).
 - **Each merge batch carries an idempotency key.** Set insertion alone stops
   duplicates, not resurrection: if the merge commits but its response is
   lost, and another device removes a merged favorite before the retry, a
@@ -152,6 +152,208 @@ anything here over the three above for an Apple + Google only app).
   provider's public signing keys. That is token key material, outside the
   provider caching policy in `docs/architecture.md`.
 
+## Persistence decisions (#45)
+
+Cloud SQL facts below were checked on Google's official pages on 2026-12-06.
+
+### Database, region and backups (2.1)
+
+- **PostgreSQL, as Cloud SQL for PostgreSQL Enterprise edition in
+  `asia-east1` (Taiwan)** ([locations](https://docs.cloud.google.com/sql/docs/postgres/locations),
+  checked 2026-12-06). This is a recommendation. #24 creates the instance and
+  should put the API in the same region.
+  - The account shape already needs `UNIQUE`, `ON DELETE CASCADE` and an
+    advisory lock. PostgreSQL has all three natively.
+  - Same vendor as Firebase and Places: one billing account and one IAM
+    model. Users are in Taiwan and the tables hold only ids.
+  - Rejected: Firestore (no unique constraint or cascade across documents, so
+    the schema rules become application code); SQLite (not multi-instance);
+    Supabase Postgres (a second vendor only for storage, after the owner
+    chose Firebase).
+- **PostgreSQL 17** in `docker-compose.yml`, CI and Cloud SQL, one major
+  everywhere. Cloud SQL supports 17 and makes 18 the default for new
+  instances ([versions](https://docs.cloud.google.com/sql/docs/postgres/db-versions),
+  checked 2026-12-06), so #24 must choose 17 explicitly. Moving to 18 later is
+  one major upgrade in all three places together.
+- **Backups**: automated daily backups retained **8 days**, point-in-time
+  recovery on with **7 days** of transaction logs. Enterprise edition allows
+  1–365 backup days and 1–7 log days, the log setting must be lower than the
+  backup setting, and Google recommends backups of log days plus one
+  ([backup options](https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/backup-options),
+  checked 2026-12-06). A deleted row leaves the backups within 8 days, inside
+  the 30-day bound.
+- **Connection string** is the backend secret
+  `ConnectionStrings__StoreDiscovery`, injected like the Places key. How the
+  API reaches Cloud SQL (connector or proxy) is #24's.
+
+### Migrations
+
+- **DbUp (`dbup-postgresql`) runs embedded, numbered `.sql` scripts, and
+  Npgsql does data access. No ORM.** The schema is SQL-shaped and the merge
+  needs `INSERT … ON CONFLICT` and advisory locks. Three tables do not earn
+  an ORM. DbUp journals applied scripts, so a second run applies nothing.
+- Migrations run as a `migrate` verb of the API binary, before a deploy and
+  in tests, **never at API startup**. Several instances migrating at startup
+  would race, and the anonymous API must keep starting with no database. The
+  verb holds `pg_advisory_lock` around the upgrade, so concurrent runs
+  serialize.
+
+### Schema (2.2)
+
+`users`, `favorite_stores` and `favorite_merges` are in
+[`docs/database.md`](../../../docs/database.md) with their constraints. New
+against #44's shape: `favorite_merges.request_hash`, the SHA-256 of the
+sorted, de-duplicated `storeIds`, which detects a key reused with another
+batch. All times are `timestamptz` in UTC. The primary keys cover every
+lookup, so there is no other index.
+
+### Favorites HTTP contract and merge (2.3)
+
+Section 3 builds these routes. #45 builds and tests the merge as a storage
+operation.
+
+| Route | Body | Success | Notes |
+|---|---|---|---|
+| `GET /api/v1/me/favorites` | none | 200 `{ "items": [{ "storeId", "createdAt" }] }`, newest first | |
+| `PUT /api/v1/me/favorites/{storeId}` | none | 204 | Idempotent: `INSERT … ON CONFLICT DO NOTHING` |
+| `DELETE /api/v1/me/favorites/{storeId}` | none | 204, also when absent | Idempotent |
+| `POST /api/v1/me/favorites/merge` | `{ "mergeKey": uuid, "storeIds": [string] }` | 200 `{ "mergeKey", "added", "alreadyPresent", "appliedAt" }` | Rules below |
+
+Merge rules:
+
+1. A request needs a UUID `mergeKey` and 1–500 `storeIds`, each 1–512
+   characters with no whitespace or control characters. Anything else gets
+   400 `INVALID_FAVORITES_MERGE`; nothing is silently truncated. The app
+   splits a larger list into batches of 500, each with its own key.
+2. The API does not look a `storeId` up in Places on merge or `PUT`. That
+   would be a paid call per favorite, and a retired ID is handled on the
+   device (see "Favorite whose Place ID is not found").
+3. One transaction first runs `INSERT INTO favorite_merges … ON CONFLICT DO
+   NOTHING`.
+   - Inserted: insert the favorites with `ON CONFLICT DO NOTHING`, store the
+     counts as the result (bounded size), commit, return 200.
+   - Conflict: a concurrent request with the same key waits on the primary
+     key until the first commits, then conflicts. With the same
+     `request_hash` it gets the stored result and nothing is applied. With a
+     different hash it gets 409 `MERGE_KEY_REUSED` and nothing is applied.
+4. Keys are per user (primary key `(user_id, merge_key)`) and kept until
+   account deletion, which removes them by cascade.
+
+Every retried-merge case:
+
+| Case | Outcome |
+|---|---|
+| Crash before the request is sent | The batch and key are on the device; the retry is a first application |
+| Commit, lost response, another device removes A, retry with key K | Stored result returned, A stays removed; the app reloads `GET /me/favorites` |
+| Two same-key requests in flight | The second waits, then gets the stored result; one application |
+| Same key, different batch (app bug) | 409 `MERGE_KEY_REUSED`, nothing applied; the app discards the key and builds a new batch from current anonymous favorites |
+| 400 `INVALID_FAVORITES_MERGE` | Not retryable as is; the app drops the invalid `storeId`s, creates a new key and retries once |
+| 401 (no user row or expired token) | The app keeps the batch and key, calls `POST /me/session` again, retries |
+| Sign-out before confirmation | Batch, key and anonymous favorites stay on the device |
+| Sign-out, then sign-in to another account with the batch pending | The batch goes to the new account with the same key. Keys are per user, so it applies there. If the first account already applied it, both accounts hold those favorites. They were this device's anonymous favorites, so this is accepted |
+| Account deleted between attempts | Rows are gone by cascade; the retry gets 401 because no user row exists |
+| 5xx or network error | Retry with the same key and backoff |
+
+### Offline edits while signed in
+
+- **A per-user outbox on the device, not server tombstones.** Resurrection
+  comes only from uploading a stale set, and after the one-time merge the
+  app never uploads a set.
+- Each favorite or unfavorite made while signed in becomes an intent
+  `{storeId, add | remove}` in that user's outbox. The last intent per
+  `storeId` wins. Once online the app replays intents in order as `PUT` or
+  `DELETE` and removes each after a 2xx. Both verbs are idempotent, so a
+  replay after a crash is safe.
+- **The last write to reach the server wins per `storeId`.** No device clock
+  is used. An offline removal on device A replayed after device B re-added
+  the store removes it again, which is what A's user last did.
+- The UI shows the account cache with the outbox applied on top. A refresh
+  never drops an unsent intent.
+- On sign-out the app attempts one flush, then discards the outbox with the
+  account cache. An outbox is never applied to another account.
+- Rejected: server tombstones or per-row revisions with operation ids. They
+  need a version column and a garbage-collection rule, and they fix a
+  conflict the outbox does not create: idempotent `PUT` and `DELETE` already
+  make replay safe, and server arrival already orders writes without a clock.
+- The outbox is device code that exists only with sign-in, so it is task 4.6.
+
+### Device persistence of anonymous favorites (2.4)
+
+- `shared_preferences` (`SharedPreferencesAsync`), key
+  `favorites.anonymous.v1`: a list of `storeId` strings, newest first.
+  Nothing else goes to disk, since Places content may not be cached.
+- The app reads the stored list before it accepts a toggle. A toggle before
+  that read would overwrite the stored list with an empty one.
+- Every toggle writes the whole list through. A failed write keeps the
+  in-memory state.
+- A restored favorite starts `loading` and fills from
+  `GET /api/v1/stores/{storeId}` when its tile first builds, with at most 3
+  requests in flight. It ends `loaded`, `notFound` or `failed`. The detail is
+  held only for the session.
+- A restored favorite adds no preference signal; personalization stays
+  session-only.
+- Reserved for section 4: `favorites.pendingMerge.v1`,
+  `favorites.account.<userId>.v1` and `favorites.outbox.<userId>.v1`.
+- OS backup (Android Auto Backup, iCloud) may carry the list across a
+  reinstall. It holds only `storeId`s, which Google allows to be kept, so
+  this is accepted.
+
+### Daily reconciliation job (2.5)
+
+- `IAuthUserDirectory` exposes `ProjectId` and `FindMissingAsync(subjects)`.
+  It returns only subjects that a successful lookup reported as not found,
+  and throws on any other result. The Firebase adapter calls `GetUsersAsync`
+  with at most 100 uids per call and returns `GetUsersResult.NotFound`. Its
+  `ProjectId` is the project the SDK resolved from the credential, never a
+  value copied from our config, which would make the project guard compare
+  config with itself. When none is resolved, `ProjectId` is null.
+- The job is registered only when `Accounts:Reconciliation:Enabled=true`,
+  and is off by default. It then validates on start that the connection
+  string and `Authentication:Firebase:ProjectId` (the token audience, shared
+  with section 3's `JwtBearer`) are set. It runs every 24 hours, and
+  `pg_try_advisory_lock` keeps it to one instance.
+- One run collects, validates, evaluates, then deletes. Nothing is deleted
+  before step 5.
+  1. Project guard: a null `ProjectId`, or one that differs from the
+     audience, aborts with `project_mismatch` before any provider call or row
+     read.
+  2. Candidates: rows with `auth_issuer =
+     'https://securetoken.google.com/<projectId>'` and
+     `created_at < runStartedAt`, in pages of 100. Rows with another issuer
+     are counted and logged as a warning, never looked up or deleted.
+  3. Any provider error aborts the run with `provider_error` and keeps every
+     row, including misses found on earlier pages.
+  4. With N candidates and U unmatched, abort with `too_many_unmatched` when
+     `U > max(10, N / 100)`, and with `all_unmatched` when `N > 0` and
+     `U = N`. The second rule covers a small user base, where the first
+     cannot trip and a wrong project answers not found for every row.
+  5. `DELETE FROM users WHERE id = ANY(@ids) AND created_at < @runStartedAt`.
+     The cascade removes favorites and merge keys.
+- **No per-subject lock with `POST /me/session`.** A subject the provider
+  reports missing cannot get a row from `POST /me/session`, because that
+  route checks the provider user on every call and returns 401 when it is
+  gone. With `created_at < runStartedAt`, a concurrent session or `DELETE
+  /me` converges on the same end state. Section 3 must keep that premise: if
+  `POST /me/session` ever creates a row without the provider check, this job
+  needs the lock.
+- Each run adds 1 to the counter
+  `storediscovery.accounts.reconciliation.runs`, tagged `outcome`. An abort
+  writes an Error log with the reason and the candidate and unmatched
+  counts, never a subject or user id. Paging on the counter is #24's.
+
+### Favorite whose Place ID is not found (2.6)
+
+- The tile reads "No longer available" (en and zh-TW) with a **Remove**
+  action and no detail navigation. The `storeId` stays in the list.
+- The detail is requested again on the next cold start or when the user taps
+  Retry. The server never refreshes or rewrites a Place ID, and the app does
+  not search for a replacement by name.
+- Only the user removes it, on the device and on the server. An automatic
+  removal would let a provider glitch or a wrong config wipe favorites, the
+  failure the reconciliation guard exists to prevent.
+- Only an explicit 404 `STORE_NOT_FOUND` gives this state. A 503, a timeout
+  or no network gives `failed`, kept with a Retry action.
+
 ## Risks / Trade-offs
 
 - **US processing of auth data (Firebase)** → stated in
@@ -159,8 +361,9 @@ anything here over the three above for an Apple + Google only app).
   documented exit.
 - **A second backend secret** (the provider admin credential) → injected like
   the Places key, backend only, never in the app.
-- **First persistence in the system** → schema, region and backups are #45;
-  this change fixes only the shape and lifecycle.
+- **First persistence in the system** → PostgreSQL, region, backups and
+  schema are under [Persistence decisions](#persistence-decisions-45). #24
+  creates the instance.
 - **Google Play's web deletion path** → a web page with a contact method,
   tracked in tasks.
 - **Firebase keys are x509, not JWKS** → standard `JwtBearer` via the
@@ -168,12 +371,13 @@ anything here over the three above for an Apple + Google only app).
   page; the auth implementation must prove it with the token tests in tasks.
 - **Apple token revocation on Android** → Firebase's
   `revokeTokenWithAuthorizationCode` is documented for Apple platforms only.
-  An Apple-signed-in user deleting from Android needs another path (the API
+  A user whose account has Apple linked and who deletes from Android needs another path (the API
   calling Apple's revoke endpoint, or Apple sign-in on iOS only); the auth
   implementation must pick one before release.
 - **Favorites keyed by Google Place ID** → `storeId` is the Place ID, which
-  Google may retire or change. #45 decides how a favorite whose detail returns
-  `STORE_NOT_FOUND` is shown, refreshed or removed.
+  Google may retire or change. A favorite whose detail returns
+  `STORE_NOT_FOUND` is kept until the user removes it; see "Favorite whose
+  Place ID is not found" under [Persistence decisions](#persistence-decisions-45).
 
 ## Migration Plan
 
