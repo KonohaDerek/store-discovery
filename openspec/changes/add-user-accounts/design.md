@@ -222,7 +222,7 @@ operation.
 Merge rules:
 
 1. A request needs a UUID `mergeKey` and 1–500 `storeIds`, each 1–512
-   characters with no whitespace or control characters. Anything else gets
+   characters of valid Unicode with no whitespace or control characters. Anything else gets
    400 `INVALID_FAVORITES_MERGE`; nothing is silently truncated. The app
    splits a larger list into batches of 500, each with its own key.
 2. The API does not look a `storeId` up in Places on merge or `PUT`. That

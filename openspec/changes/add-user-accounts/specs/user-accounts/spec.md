@@ -210,7 +210,7 @@ SHALL be refreshed from the server on open and on return to foreground and
 SHALL NOT be uploaded again.
 
 A merge request SHALL carry a UUID merge key and 1 to 500 `storeId`s, each 1
-to 512 characters with no whitespace or control characters; otherwise the
+to 512 characters of valid Unicode with no whitespace or control characters; otherwise the
 API SHALL return 400 `INVALID_FAVORITES_MERGE` and apply nothing, never
 truncating the batch. The API SHALL NOT look a merged `storeId` up in the
 place provider. The API SHALL record each applied key with a hash of its
