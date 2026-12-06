@@ -64,7 +64,9 @@ separate accounts; this is a known limitation.
 Every `/api/v1/me` route SHALL require `Authorization: Bearer <ID token>` and
 SHALL verify it with standard `JwtBearer`: signature against the provider's
 published keys, allowed algorithm, issuer, audience, `exp` and `nbf` with a
-bounded clock skew. The user's identity SHALL come only from verified claims,
+bounded clock skew, plus every claim the provider requires. With Firebase
+that adds `sub` non-empty and at most 128 characters, and `auth_time` in the
+past. The user's identity SHALL come only from verified claims,
 never from a body, query or header value. Verification failures SHALL return
 401 with the API's standard error body.
 
@@ -91,6 +93,11 @@ never from a body, query or header value. Verification failures SHALL return
 #### Scenario: Wrong issuer
 
 - **WHEN** a `/me` route receives a token whose `iss` is not the configured issuer
+- **THEN** it returns 401
+
+#### Scenario: Provider-required claim fails
+
+- **WHEN** a `/me` route receives an otherwise valid token whose `sub` is empty or whose `auth_time` is in the future
 - **THEN** it returns 401
 
 #### Scenario: Forged user id
