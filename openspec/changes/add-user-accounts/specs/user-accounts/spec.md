@@ -45,14 +45,22 @@ On iOS, Sign in with Apple SHALL be offered wherever Google sign-in is.
 The provider project SHALL keep one account per email address. When the
 provider reports that an account already exists with a different credential,
 the app SHALL ask the user to sign in with the provider they first used and
-SHALL NOT link accounts. Account linking is out of scope. A user whose Apple
+SHALL NOT link accounts. Account linking by the app is out of scope. When the
+provider itself links a second provider because both are trusted for the
+email (with Firebase, Apple and Google for an `@gmail.com` address), the app
+SHALL treat the result as the same account. A user whose Apple
 sign-in hides the email and who also signs in with Google SHALL get two
 separate accounts; this is a known limitation.
 
 #### Scenario: Same email, other provider
 
-- **WHEN** a user who first signed in with Apple using a shared email signs in with Google using that email
+- **WHEN** a user who first signed in with Apple using a shared email for which Google is not a trusted provider (not `@gmail.com`) signs in with Google using that email
 - **THEN** the app tells the user to sign in with Apple and no second account is created
+
+#### Scenario: Shared Gmail address on Apple and Google
+
+- **WHEN** a user who first signed in with Apple sharing an `@gmail.com` address signs in with Google using that address
+- **THEN** the provider links Google to the same provider user without an error, `POST /me/session` returns the same user with its favorites, and Apple stays linked
 
 #### Scenario: Hidden Apple email and Google
 
@@ -229,8 +237,9 @@ unchanged.
 
 The app SHALL offer in-app account deletion with a confirmation step, calling
 `DELETE /api/v1/me`. Apple tokens SHALL be revoked by whichever side the
-provider requires; with Firebase the app re-authenticates with Apple and
-revokes before calling the API. The API SHALL revoke the provider's refresh
+provider requires for every account with Apple linked, including one signed
+in with Google at the time; with Firebase the app re-authenticates with Apple
+and revokes before calling the API. The API SHALL revoke the provider's refresh
 tokens, delete the provider user, then delete the user row with its
 favorites. `DELETE /me` SHALL require the token's `auth_time` to be at most
 5 minutes old and SHALL otherwise return 401, after which the app
@@ -250,6 +259,11 @@ outside the app SHALL exist for Google Play.
 
 - **WHEN** a signed-in user confirms deletion and the API returns success
 - **THEN** the user row, its favorites and the provider user are gone and the app is anonymous
+
+#### Scenario: Delete an account with Apple and Google linked
+
+- **WHEN** a user whose account has both Apple and Google linked, signed in with Google, confirms deletion
+- **THEN** the app re-authenticates with Apple and revokes its token before calling `DELETE /me`
 
 #### Scenario: Stale sign-in
 

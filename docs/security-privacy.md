@@ -63,8 +63,10 @@ confirmation before #45 (runner-up Supabase Auth).
 - Anonymous use stays the default. Discovery, detail, sharing, deep links and
   local favorites never require sign-in. No server-side anonymous accounts.
 - Sign-in is Apple and Google only. No email/password.
-- One account per email address and no account linking. Apple with a hidden
-  email and Google give two separate accounts, a known limitation.
+- One account per email address and no account linking by the app. Apple
+  with a hidden email and Google give two separate accounts, a known
+  limitation. Apple then Google with one `@gmail.com` address is linked by
+  Firebase into the same account (both are trusted for Gmail).
 - The API verifies the provider ID token with `JwtBearer` and takes the user
   only from verified claims. `/api/v1/me` routes return 401 on a missing,
   expired, wrong-issuer or wrong-audience token, and send
@@ -102,7 +104,7 @@ confirmation before #45 (runner-up Supabase Auth).
 
 ### Account deletion and export
 - In-app "Delete account" with confirmation revokes the Sign in with Apple
-  token for Apple users (with Firebase the app re-authenticates with Apple to
+  token whenever Apple is linked to the account (with Firebase the app re-authenticates with Apple to
   do this), then calls `DELETE /api/v1/me`, which revokes provider refresh
   tokens, deletes the provider user, then deletes the user row and its
   favorites. Each step treats "not found" as success, so a retry converges.

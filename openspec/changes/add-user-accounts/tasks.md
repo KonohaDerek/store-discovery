@@ -23,14 +23,14 @@
 - [ ] 3.4 Inject the provider admin credential as a backend-only secret
 - [ ] 3.5 Update `docs/api-spec.md` with the `/me` routes and error codes
 - [ ] 3.6 Keep `/api/v1/stores/*` unchanged with or without a token; add a test with a forged token
-- [ ] 3.7 Create the provider project with its "One account per email address" setting on
+- [ ] 3.7 Create the provider project with its "One account per email address" setting on, and confirm on it that Apple then Google with a non-Gmail email raises `account-exists-with-different-credential` while Apple then Google with an `@gmail.com` address links both to the same uid
 
 ## 4. Mobile (auth implementation ticket)
 
 - [ ] 4.1 Add Sign in with Apple and Google in the favorites area, dismissible; on `account-exists-with-different-credential` ask the user to sign in with the original provider
 - [ ] 4.2 Merge anonymous favorites on sign-in with one idempotency key per batch reused on retry, refresh account favorites on open and foreground, never re-upload the cache
 - [ ] 4.3 Sign-out clears account favorites on the device and keeps anonymous favorites whose merge is unconfirmed
-- [ ] 4.4 Account deletion with confirmation, re-authentication right before `DELETE /api/v1/me` (its `auth_time` must be within 5 minutes), and a retryable failure state
+- [ ] 4.4 Account deletion with confirmation, Apple token revocation whenever Apple is linked (also when signed in with Google), re-authentication right before `DELETE /api/v1/me` (its `auth_time` must be within 5 minutes), and a retryable failure state
 - [ ] 4.5 Choose the Apple token revocation path for Apple-signed-in users deleting from Android
 
 ## 5. Store and privacy (auth implementation ticket)

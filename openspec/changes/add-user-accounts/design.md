@@ -76,7 +76,13 @@ anything here over the three above for an Apple + Google only app).
 - **One account per email, no linking.** Firebase's default one account per
   email address stays on. An `account-exists-with-different-credential`
   error makes the app ask the user to sign in with the original provider.
-  Linking needs a signed-in session on both providers and a merge of two
+  Firebase raises it only when the second provider is not trusted for the
+  email. Apple is always trusted and Google is trusted for `@gmail.com`, so
+  Apple then Google with one Gmail address is linked by Firebase without an
+  error ([users](https://firebase.google.com/docs/auth/users), "Verified
+  email addresses", checked 2026-12-06): same uid, same favorites, and Apple
+  stays linked, so deletion still revokes the Apple token. Task 3.7 confirms
+  both cases on the real project. Linking by the app needs a signed-in session on both providers and a merge of two
   favorites lists, which is not worth it before anyone uses accounts. Known
   limitation: Apple with a hidden email plus Google gives two accounts,
   since the relay address never matches the Google email.
