@@ -40,6 +40,25 @@ On iOS, Sign in with Apple SHALL be offered wherever Google sign-in is.
 - **WHEN** the user cancels the provider sheet
 - **THEN** the app stays anonymous and local favorites are unchanged
 
+### Requirement: One account per provider identity
+
+The provider project SHALL keep one account per email address. When the
+provider reports that an account already exists with a different credential,
+the app SHALL ask the user to sign in with the provider they first used and
+SHALL NOT link accounts. Account linking is out of scope. A user whose Apple
+sign-in hides the email and who also signs in with Google SHALL get two
+separate accounts; this is a known limitation.
+
+#### Scenario: Same email, other provider
+
+- **WHEN** a user who first signed in with Apple using a shared email signs in with Google using that email
+- **THEN** the app tells the user to sign in with Apple and no second account is created
+
+#### Scenario: Hidden Apple email and Google
+
+- **WHEN** a user signs in with Apple hiding the email on one device and with Google on another
+- **THEN** each sign-in is a separate account with its own favorites
+
 ### Requirement: Token verification
 
 Every `/api/v1/me` route SHALL require `Authorization: Bearer <ID token>` and

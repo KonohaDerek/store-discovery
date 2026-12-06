@@ -73,6 +73,13 @@ anything here over the three above for an Apple + Google only app).
   privacy-focused login option alongside a third-party one such as Google;
   Sign in with Apple meets it. Email/password adds reset flows
   and abuse handling with no user need today.
+- **One account per email, no linking.** Firebase's default one account per
+  email address stays on. An `account-exists-with-different-credential`
+  error makes the app ask the user to sign in with the original provider.
+  Linking needs a signed-in session on both providers and a merge of two
+  favorites lists, which is not worth it before anyone uses accounts. Known
+  limitation: Apple with a hidden email plus Google gives two accounts,
+  since the relay address never matches the Google email.
 - **API stores `(issuer, subject)` and an internal UUID, never email.** Apple's
   hidden email is a relay address and is only given on first consent, so it
   cannot key an account. The provider subject never leaves the database.

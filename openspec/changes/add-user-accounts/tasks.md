@@ -23,10 +23,11 @@
 - [ ] 3.4 Inject the provider admin credential as a backend-only secret
 - [ ] 3.5 Update `docs/api-spec.md` with the `/me` routes and error codes
 - [ ] 3.6 Keep `/api/v1/stores/*` unchanged with or without a token; add a test with a forged token
+- [ ] 3.7 Create the provider project with its "One account per email address" setting on
 
 ## 4. Mobile (auth implementation ticket)
 
-- [ ] 4.1 Add Sign in with Apple and Google in the favorites area, dismissible
+- [ ] 4.1 Add Sign in with Apple and Google in the favorites area, dismissible; on `account-exists-with-different-credential` ask the user to sign in with the original provider
 - [ ] 4.2 Merge anonymous favorites on sign-in with one idempotency key per batch reused on retry, refresh account favorites on open and foreground, never re-upload the cache
 - [ ] 4.3 Sign-out clears account favorites on the device and keeps anonymous favorites whose merge is unconfirmed
 - [ ] 4.4 Account deletion with confirmation, re-authentication when the provider requires it, and a retryable failure state

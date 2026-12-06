@@ -63,6 +63,8 @@ confirmation before #45 (runner-up Supabase Auth).
 - Anonymous use stays the default. Discovery, detail, sharing, deep links and
   local favorites never require sign-in. No server-side anonymous accounts.
 - Sign-in is Apple and Google only. No email/password.
+- One account per email address and no account linking. Apple with a hidden
+  email and Google give two separate accounts, a known limitation.
 - The API verifies the provider ID token with `JwtBearer` and takes the user
   only from verified claims. `/api/v1/me` routes return 401 on a missing,
   expired, wrong-issuer or wrong-audience token, and send
