@@ -18,6 +18,7 @@ class RetryClient extends DiscoveryApiClient {
     double? longitude,
     int? radiusMeters,
     bool? openNow,
+    List<String> preferredCategories = const [],
   }) async {
     attempts++;
     if (shouldFail) {

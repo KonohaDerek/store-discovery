@@ -12,6 +12,7 @@ import 'l10n/app_localizations.dart';
 import 'location/location_service.dart';
 import 'map/store_map_view.dart';
 import 'navigation/navigation_service.dart';
+import 'personalization/preference_profile.dart';
 import 'share/store_share_service.dart';
 
 class RecentSearch {
@@ -214,6 +215,7 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
   final areaController = TextEditingController();
   final favoriteStores = <StoreSummary>[];
   final recentSearches = <RecentSearch>[];
+  final preferences = PreferenceProfile();
   List<StoreSummary> results = const [];
   DiscoveryInterpretation? interpretation;
   RankingStrategy? ranking;
@@ -306,15 +308,16 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
         longitude: location?.longitude,
         radiusMeters: radius,
         openNow: sendOpenNow,
+        preferredCategories: preferences.preferredCategories,
       );
       completed = SearchCompleted.results(response.items.length);
       if (!mounted) return;
       setState(() {
-        rememberRecentSearch(query, category, area);
+        final applied = response.interpretation?.applied;
+        rememberRecentSearch(query, category, area, applied?.category);
         results = response.items;
         interpretation = response.interpretation;
         ranking = response.ranking;
-        final applied = response.interpretation?.applied;
         prefilled = applied == null
             ? null
             : DiscoveryConstraints(
@@ -341,17 +344,28 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
     }
   }
 
-  void rememberRecentSearch(String query, String category, String area) {
+  /// A recent search's preference signal lives exactly as long as its entry.
+  void rememberRecentSearch(
+    String query,
+    String category,
+    String area,
+    String? appliedCategory,
+  ) {
     if (area.isEmpty) return;
-    recentSearches.removeWhere(
-      (recent) => recent.matches(query, category, area),
-    );
-    recentSearches.insert(
-      0,
-      RecentSearch(query: query, category: category, area: area),
+    recentSearches.removeWhere((recent) {
+      final repeated = recent.matches(query, category, area);
+      if (repeated) preferences.removeSearch(recent);
+      return repeated;
+    });
+    final entry = RecentSearch(query: query, category: category, area: area);
+    recentSearches.insert(0, entry);
+    preferences.addSearch(
+      entry,
+      appliedCategory: appliedCategory,
+      typedCategory: category,
     );
     if (recentSearches.length > maxRecentSearches) {
-      recentSearches.removeLast();
+      preferences.removeSearch(recentSearches.removeLast());
     }
   }
 
@@ -368,7 +382,10 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
   }
 
   void clearRecentSearches() {
-    setState(recentSearches.clear);
+    setState(() {
+      recentSearches.clear();
+      preferences.clearSearches();
+    });
   }
 
   bool isFavorite(StoreSummary store) =>
@@ -381,8 +398,10 @@ class _DiscoveryHomePageState extends State<DiscoveryHomePage> {
       );
       if (index >= 0) {
         favoriteStores.removeAt(index);
+        preferences.removeFavorite(store.storeId);
       } else {
         favoriteStores.insert(0, store);
+        preferences.addFavorite(store.storeId, store.categories);
       }
     });
   }
