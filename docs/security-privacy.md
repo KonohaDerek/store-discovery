@@ -83,10 +83,13 @@ confirmation before #45 (runner-up Supabase Auth).
 |---|---|---|---|---|
 | Internal user id, token issuer and subject, created time | Map a sign-in to favorites | Store Discovery API database | Chosen in #45 | Until account deletion; backups at most 30 days |
 | Favorite `storeId`s | Sync favorites across devices | Store Discovery API database | Chosen in #45 | Until unfavorite or account deletion; backups at most 30 days |
-| Apple/Google identity (email, name, provider UID) | Sign-in | Auth provider | Firebase: United States; Supabase: chosen project region | Until account deletion |
+| Apple/Google identity (email, name, provider UID) | Sign-in | Auth provider | Firebase: United States; Supabase: chosen project region | Firebase: removed from live and backup systems within 180 days after deletion starts; logged IP addresses kept a few weeks ([Firebase privacy](https://firebase.google.com/support/privacy)). Supabase: not documented for deleted users; Pro keeps 7 days of daily backups ([backups](https://supabase.com/docs/guides/platform/backups)) |
 
 - The API never stores email, name, avatar or phone, and never keys on email
   (Apple's hidden email is a relay address given only on first consent).
+- Account deletion is immediate in the API database, but not at the
+  provider: Firebase may hold the deleted identity in backups for up to 180
+  days. The privacy policy must state this period.
 - Firebase processes auth data in the United States. For a user in Taiwan
   that is a cross-border transfer; the privacy policy must say so. See the
   residency trade-off in the OpenSpec design.
