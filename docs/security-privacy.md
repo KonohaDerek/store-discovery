@@ -76,7 +76,7 @@ confirmation before #45 (runner-up Supabase Auth).
 | Data | Purpose | Held by | Region | Retention |
 |---|---|---|---|---|
 | Internal user id, token issuer and subject, created time | Map a sign-in to favorites | Store Discovery API database | Chosen in #45 | Until account deletion; backups at most 30 days |
-| Favorite `storeId`s | Sync favorites across devices | Store Discovery API database | Chosen in #45 | Until unfavorite or account deletion |
+| Favorite `storeId`s | Sync favorites across devices | Store Discovery API database | Chosen in #45 | Until unfavorite or account deletion; backups at most 30 days |
 | Apple/Google identity (email, name, provider UID) | Sign-in | Auth provider | Firebase: United States; Supabase: chosen project region | Until account deletion |
 
 - The API never stores email, name, avatar or phone, and never keys on email
@@ -91,12 +91,13 @@ confirmation before #45 (runner-up Supabase Auth).
 
 ### Account deletion and export
 - In-app "Delete account" with confirmation revokes the Sign in with Apple
-  token (with Firebase the app re-authenticates with Apple to do this), then
-  calls `DELETE /api/v1/me`, which revokes provider refresh tokens, deletes
-  the user row and its favorites, then deletes the provider user. Each step treats "not found"
-  as success, so a retry converges. No soft delete.
+  token for Apple users (with Firebase the app re-authenticates with Apple to
+  do this), then calls `DELETE /api/v1/me`, which revokes provider refresh
+  tokens, deletes the user row and its favorites, then deletes the provider
+  user. Each step treats "not found" as success, so a retry converges. No
+  soft delete.
 - The app reports deletion only after the API confirms it, and shows a
-  retryable failure when offline.
+  retryable failure when offline or on error.
 - Google Play requires a deletion path outside the app: a web page with a
   contact method, delivered with the auth implementation.
 - `GET /api/v1/me/export` returns the user's internal id, creation time and

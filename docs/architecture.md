@@ -10,7 +10,7 @@
 | Maps | Google Maps SDK for iOS and Android |
 | API | REST, versioned under `/api/v1` |
 | Architecture | Modular monolith + provider adapters |
-| Database | Deferred until a persistence use case exists |
+| Database | Deferred to #45; first use case is account favorites (#44) |
 | Observability | OpenTelemetry baseline |
 | Authentication | Optional Apple + Google sign-in through a hosted service; Firebase Authentication recommended, pending owner confirmation before #45 (#44, [`add-user-accounts`](../openspec/changes/add-user-accounts/design.md)) |
 

@@ -37,7 +37,9 @@ Only the `storeId` is stored; names and details come from the detail
 endpoint. Deleting a user deletes their favorites. No soft delete.
 
 Deferred to #45: database choice and region, backup retention (at most 30
-days), batch versus per-item merge writes, and offline-edit reconciliation.
+days), batch versus per-item merge writes, offline-edit reconciliation, and
+handling a favorited Place ID that Google retires (detail returns
+`STORE_NOT_FOUND`).
 
 ### StoreReference
 A lightweight canonical reference when user-owned data needs to survive provider changes.
@@ -63,4 +65,4 @@ storage (#45) and account sync follow the favorite migration rules in
 - Do not mirror an external provider's entire place database.
 - Respect provider storage/caching/license restrictions.
 - Do not persist raw user location by default.
-- Schema choice remains pending until persistence requirements are accepted.
+- Database and schema choice are #45's; the accepted account shape is above.

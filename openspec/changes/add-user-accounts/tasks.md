@@ -12,11 +12,12 @@
 - [ ] 2.2 Create `users` and `favorite_stores` with `UNIQUE (auth_issuer, auth_subject)` and `ON DELETE CASCADE`
 - [ ] 2.3 Decide batch merge endpoint versus per-item `PUT`, and how offline edits made while signed in reconcile (tombstones or equivalent)
 - [ ] 2.4 Persist local favorites on the device so anonymous favorites survive restart
+- [ ] 2.5 Decide how a favorite whose Place ID returns `STORE_NOT_FOUND` is shown, refreshed or removed
 
 ## 3. API authentication (auth implementation ticket)
 
 - [ ] 3.1 Configure `JwtBearer` for the chosen provider's issuer, audience and keys; add tests for valid, missing, expired, wrong-audience and wrong-issuer tokens
-- [ ] 3.2 Add `POST /api/v1/me/session` with the revocation and user-exists check; every other `/me` route returns 401 without a user row
+- [ ] 3.2 Add `POST /api/v1/me/session` with the revocation and user-exists check; every other `/me` route except `DELETE /api/v1/me` returns 401 without a user row
 - [ ] 3.3 Add the favorites routes, `GET /api/v1/me/export` and `DELETE /api/v1/me`, all `Cache-Control: no-store`, rate limited per user and address
 - [ ] 3.4 Inject the provider admin credential as a backend-only secret
 - [ ] 3.5 Update `docs/api-spec.md` with the `/me` routes and error codes
@@ -26,8 +27,9 @@
 
 - [ ] 4.1 Add Sign in with Apple and Google in the favorites area, dismissible
 - [ ] 4.2 Merge anonymous favorites on sign-in, refresh account favorites on open and foreground, never re-upload the cache
-- [ ] 4.3 Sign-out clears account favorites on the device
+- [ ] 4.3 Sign-out clears account favorites on the device and keeps anonymous favorites whose merge is unconfirmed
 - [ ] 4.4 Account deletion with confirmation, re-authentication when the provider requires it, and a retryable failure state
+- [ ] 4.5 Choose the Apple token revocation path for Apple-signed-in users deleting from Android
 
 ## 5. Store and privacy (auth implementation ticket)
 

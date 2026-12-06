@@ -84,8 +84,9 @@ never from a body, query or header value. Verification failures SHALL return
 Only `POST /api/v1/me/session` SHALL create a user. It SHALL confirm the
 token has not been revoked and the provider user still exists before
 creating, and SHALL return the existing user when `(issuer, subject)` is
-already mapped. Every other `/me` route SHALL return 401 when no user row
-exists for a verified token and SHALL NOT create one.
+already mapped. Every other `/me` route except `DELETE /api/v1/me` SHALL
+return 401 when no user row exists for a verified token. No route other than
+`POST /me/session` SHALL create one.
 
 #### Scenario: First session
 
@@ -99,7 +100,7 @@ exists for a verified token and SHALL NOT create one.
 
 #### Scenario: Other route without a user
 
-- **WHEN** a verified token with no user row calls any `/me` route other than `POST /me/session`
+- **WHEN** a verified token with no user row calls any `/me` route other than `POST /me/session` or `DELETE /me`
 - **THEN** it returns 401 and no user row is created
 
 ### Requirement: Minimal identity data
@@ -164,13 +165,20 @@ SHALL NOT be uploaded again.
 ### Requirement: Sign-out
 
 Sign-out SHALL end the provider session on the device, clear the device's
-cached account favorites and return the app to anonymous use with empty
-local favorites. Server data SHALL be unchanged.
+cached account favorites and return the app to anonymous use. Anonymous
+favorites whose merge the server has not confirmed SHALL stay on the device
+as local favorites; otherwise local favorites are empty. Server data SHALL be
+unchanged.
 
 #### Scenario: Sign out
 
 - **WHEN** a signed-in user signs out
 - **THEN** favorites on the device are empty, the app is anonymous, and signing in again restores the account favorites from the server
+
+#### Scenario: Sign out before the merge is confirmed
+
+- **WHEN** a user signs in with local favorites A and B, the merge has not been confirmed, and the user signs out
+- **THEN** A and B stay on the device as local favorites
 
 ### Requirement: Account deletion
 
@@ -179,8 +187,11 @@ The app SHALL offer in-app account deletion with a confirmation step, calling
 provider requires; with Firebase the app re-authenticates with Apple and
 revokes before calling the API. The API SHALL revoke the provider's refresh
 tokens, delete the user row with its favorites, then delete the provider
-user. Each step SHALL treat "not
-found" as success so a retry converges. There SHALL be no soft delete. The
+user. Each step SHALL treat "not found" as success so a retry converges:
+`DELETE /me` with a verified token and no user row SHALL run the remaining
+steps and return success, and SHALL NOT create a row. A retry whose token can
+no longer be refreshed re-authenticates with the provider and calls
+`DELETE /me` again without `POST /me/session`. There SHALL be no soft delete. The
 app SHALL report deletion as complete only after the API confirms it, and
 SHALL show a retryable failure when offline or on error. A deletion path
 outside the app SHALL exist for Google Play.

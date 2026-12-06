@@ -54,7 +54,9 @@ anything here over the three above for an Apple + Google only app).
   is the Apple/Google identity the provider already holds. If the owner
   weighs residency higher, switch to Supabase: the data shape below is
   provider-neutral, so the change is the issuer and audience config, the
-  delete and revoke calls, and remapping `(issuer, subject)`.
+  delete and revoke calls, the revocation check in `POST /me/session` (Supabase
+  has no `checkRevoked`; query the user and sessions instead), and remapping
+  `(issuer, subject)`.
 - **Anonymous means not signed in.** No server-side anonymous accounts: they
   would create identities, and deletion duties, for people who never asked.
 - **Apple + Google only.** App Store Review Guideline 4.8 requires a
@@ -67,7 +69,8 @@ anything here over the three above for an Apple + Google only app).
 - **Only `POST /me/session` creates a user, after `checkRevoked`.** Creating
   on first authenticated request would let an ID token issued before
   deletion, still valid for up to an hour, recreate the deleted user. Other
-  `/me` routes return 401 when the row is missing.
+  `/me` routes return 401 when the row is missing, except `DELETE /me`, which
+  finishes the remaining deletion steps so a retry converges.
 - **Merge uploads only anonymous favorites, once.** A plain union on every
   sync cannot express a removal made on another device: the stale cache would
   resurrect it. So the union runs once, for favorites saved before sign-in,
@@ -95,6 +98,14 @@ anything here over the three above for an Apple + Google only app).
 - **Firebase keys are x509, not JWKS** → standard `JwtBearer` via the
   issuer's OpenID discovery is common practice but not stated on Firebase's
   page; the auth implementation must prove it with the token tests in tasks.
+- **Apple token revocation on Android** → Firebase's
+  `revokeTokenWithAuthorizationCode` is documented for Apple platforms only.
+  An Apple-signed-in user deleting from Android needs another path (the API
+  calling Apple's revoke endpoint, or Apple sign-in on iOS only); the auth
+  implementation must pick one before release.
+- **Favorites keyed by Google Place ID** → `storeId` is the Place ID, which
+  Google may retire or change. #45 decides how a favorite whose detail returns
+  `STORE_NOT_FOUND` is shown, refreshed or removed.
 
 ## Migration Plan
 
