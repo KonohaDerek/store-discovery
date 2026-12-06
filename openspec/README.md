@@ -16,4 +16,4 @@ Each non-trivial change should state:
 - test plan
 - rollout or migration concerns
 
-The exact OpenSpec tooling/version will be pinned when the DevContainer technology stack is finalized.
+The OpenSpec CLI is pinned to `@fission-ai/openspec@1.7.0` (`openspec/config.yaml`, schema `spec-driven`). Run it with `npx -y @fission-ai/openspec@1.7.0 <command>`, for example `validate <change> --strict`. CI does not run it.
