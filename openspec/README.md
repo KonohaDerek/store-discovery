@@ -16,4 +16,4 @@ Each non-trivial change should state:
 - test plan
 - rollout or migration concerns
 
-The OpenSpec CLI is pinned to `@fission-ai/openspec@1.7.0` (`openspec/config.yaml`, schema `spec-driven`). Run it with `npx -y @fission-ai/openspec@1.7.0 <command>`, for example `validate <change> --strict`. CI does not run it.
+The OpenSpec CLI is pinned to `@fission-ai/openspec@1.7.0`; `openspec/config.yaml` selects the `spec-driven` schema. Run it with `npx -y @fission-ai/openspec@1.7.0 <command>`, for example `validate <change> --strict`. CI does not run it.
