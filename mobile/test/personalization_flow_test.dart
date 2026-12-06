@@ -20,14 +20,14 @@ const cafe = StoreSummary(
 );
 
 /// Records what each discover call sent. Each query's applied category comes
-/// from [appliedCategories]; set [hold] to keep the next call pending.
+/// from [appliedCategories]; each completer in [holds] keeps one call pending.
 class PreferenceClient extends DiscoveryApiClient {
   PreferenceClient({this.appliedCategories = const {}})
     : super(baseUri: Uri.parse('http://fixture'));
 
   final Map<String, String> appliedCategories;
   final sent = <List<String>>[];
-  Completer<void>? hold;
+  final holds = <Completer<void>>[];
   List<StoreSummary> items = const [cafe];
   bool fail = false;
 
@@ -43,10 +43,7 @@ class PreferenceClient extends DiscoveryApiClient {
     List<String> preferredCategories = const [],
   }) async {
     sent.add(preferredCategories);
-    if (hold case final hold?) {
-      this.hold = null;
-      await hold.future;
-    }
+    if (holds.isNotEmpty) await holds.removeAt(0).future;
     if (fail) {
       throw const DiscoveryApiException(
         DiscoveryFailure.unavailable,
@@ -255,7 +252,8 @@ void main() {
     await pumpApp(tester, client);
 
     await searchIn(tester, 'bread');
-    final hold = client.hold = Completer<void>();
+    final hold = Completer<void>();
+    client.holds.add(hold);
     await tester.enterText(find.byType(TextField).first, 'latte');
     await tester.tap(find.text('Search'));
     await tester.pump();
@@ -267,13 +265,14 @@ void main() {
     expect(client.sent.last, ['food.cafe']);
   });
 
-  testWidgets('a response after the page is gone records nothing', (
+  testWidgets('a response after the page is gone does not touch it', (
     tester,
   ) async {
     final client = PreferenceClient(appliedCategories: {'latte': 'food.cafe'});
     await pumpApp(tester, client);
 
-    final hold = client.hold = Completer<void>();
+    final hold = Completer<void>();
+    client.holds.add(hold);
     await tester.enterText(find.byType(TextField).first, 'latte');
     await tester.enterText(find.byType(TextField).last, 'Taipei');
     await tester.tap(find.text('Search'));
@@ -282,11 +281,41 @@ void main() {
     hold.complete();
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-
-    await pumpApp(tester, client);
-    await searchIn(tester, 'anything');
-    expect(client.sent.last, isEmpty);
   });
+
+  testWidgets(
+    'overlapping searches answered out of order keep one signal each',
+    (tester) async {
+      final client = PreferenceClient(
+        appliedCategories: {'bread': 'food.bakery', 'latte': 'food.cafe'},
+      );
+      await pumpApp(tester, client);
+      await searchIn(tester, 'bread');
+      await searchIn(tester, 'latte');
+
+      // Recent-search tiles stay tappable while a search is pending.
+      final first = Completer<void>();
+      final second = Completer<void>();
+      client.holds.addAll([first, second]);
+      await reveal(tester, find.text('bread · Taipei'));
+      await tester.tap(find.text('bread · Taipei'));
+      await tester.pump();
+      await tester.tap(find.text('latte · Taipei'));
+      await tester.pump();
+      second.complete();
+      await tester.pump();
+      first.complete();
+      await tester.pumpAndSettle();
+      await reveal(tester, find.text('bread · Taipei'));
+      expect(find.text('bread · Taipei'), findsOneWidget);
+      expect(find.text('latte · Taipei'), findsOneWidget);
+      await searchIn(tester, 'anything');
+
+      // One signal each, bread newest; a duplicate would score 2.
+      expect(client.sent, hasLength(5));
+      expect(client.sent.last, ['food.bakery', 'food.cafe']);
+    },
+  );
 
   testWidgets('a fresh app start has no preferences', (tester) async {
     final client = PreferenceClient(

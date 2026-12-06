@@ -43,6 +43,7 @@ void main() {
     test('a favorite adds 2 to each distinct v1 category once', () {
       profile.addSearch(Entry('a'), typedCategory: 'food.bakery');
       profile.addSearch(Entry('b'), typedCategory: 'food.bakery');
+      profile.addSearch(Entry('c'), typedCategory: 'food.bakery');
       profile.addFavorite('store-1', [
         'food.cafe',
         'other',
@@ -51,8 +52,8 @@ void main() {
         'cafe',
       ]);
 
-      // food.cafe 2 (not 4) beats food.bakery 2 only on recency.
-      expect(profile.preferredCategories, ['food.cafe', 'food.bakery']);
+      // food.bakery 3 beats food.cafe 2; counting food.cafe twice (4) would not.
+      expect(profile.preferredCategories, ['food.bakery', 'food.cafe']);
     });
 
     test('a favorite without a v1 category adds nothing', () {
