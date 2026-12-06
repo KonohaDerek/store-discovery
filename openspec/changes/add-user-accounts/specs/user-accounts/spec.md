@@ -1,0 +1,241 @@
+## ADDED Requirements
+
+### Requirement: Anonymous use
+
+Every feature that works today SHALL keep working without sign-in:
+discovery, store detail, sharing, deep links and local favorites. Sign-in
+SHALL be offered only from the favorites area and SHALL never gate a feature
+that exists without it. The API SHALL NOT create any identity for a user who
+has not signed in.
+
+#### Scenario: Never signed in
+
+- **WHEN** a user who has never signed in searches, opens a store, shares it and favorites it
+- **THEN** each action succeeds without a sign-in prompt
+- **AND** no user row exists for that device
+
+#### Scenario: Sign-in offer
+
+- **WHEN** an anonymous user opens the favorites area
+- **THEN** the app offers sign-in as an option and the user can dismiss it and keep using favorites locally
+
+### Requirement: Sign-in providers
+
+The app SHALL offer Sign in with Apple and Sign in with Google through the
+chosen hosted auth service, and no email/password, phone or other method.
+On iOS, Sign in with Apple SHALL be offered wherever Google sign-in is.
+
+#### Scenario: Apple sign-in
+
+- **WHEN** the user completes Sign in with Apple
+- **THEN** the app holds a provider ID token and calls `POST /api/v1/me/session`
+
+#### Scenario: Google sign-in
+
+- **WHEN** the user completes Google sign-in
+- **THEN** the app holds a provider ID token and calls `POST /api/v1/me/session`
+
+#### Scenario: Sign-in cancelled
+
+- **WHEN** the user cancels the provider sheet
+- **THEN** the app stays anonymous and local favorites are unchanged
+
+### Requirement: Token verification
+
+Every `/api/v1/me` route SHALL require `Authorization: Bearer <ID token>` and
+SHALL verify it with standard `JwtBearer`: signature against the provider's
+published keys, allowed algorithm, issuer, audience, `exp` and `nbf` with a
+bounded clock skew. The user's identity SHALL come only from verified claims,
+never from a body, query or header value. Verification failures SHALL return
+401 with the API's standard error body.
+
+#### Scenario: Valid token
+
+- **WHEN** a `/me` route receives a validly signed, unexpired token with the configured issuer and audience
+- **THEN** the request is authenticated as the user mapped to that token's `(iss, sub)`
+
+#### Scenario: Missing token
+
+- **WHEN** a `/me` route receives no `Authorization` header
+- **THEN** it returns 401
+
+#### Scenario: Expired token
+
+- **WHEN** a `/me` route receives a token whose `exp` is in the past beyond the allowed skew
+- **THEN** it returns 401
+
+#### Scenario: Wrong audience
+
+- **WHEN** a `/me` route receives a token whose `aud` is not the configured project
+- **THEN** it returns 401
+
+#### Scenario: Wrong issuer
+
+- **WHEN** a `/me` route receives a token whose `iss` is not the configured issuer
+- **THEN** it returns 401
+
+#### Scenario: Forged user id
+
+- **WHEN** an authenticated request carries a user id in its body or query that differs from the token's mapped user
+- **THEN** the API ignores it and acts only on the token's user
+
+### Requirement: Explicit user creation
+
+Only `POST /api/v1/me/session` SHALL create a user. It SHALL confirm the
+token has not been revoked and the provider user still exists before
+creating, and SHALL return the existing user when `(issuer, subject)` is
+already mapped. Every other `/me` route SHALL return 401 when no user row
+exists for a verified token and SHALL NOT create one.
+
+#### Scenario: First session
+
+- **WHEN** a verified, unrevoked token with an unmapped `(iss, sub)` calls `POST /me/session`
+- **THEN** one user row is created and its id is returned
+
+#### Scenario: Repeated session
+
+- **WHEN** the same `(iss, sub)` calls `POST /me/session` again
+- **THEN** the same user id is returned and no second row is created
+
+#### Scenario: Other route without a user
+
+- **WHEN** a verified token with no user row calls any `/me` route other than `POST /me/session`
+- **THEN** it returns 401 and no user row is created
+
+### Requirement: Minimal identity data
+
+The API SHALL store per user only an internal UUID, the token issuer, the
+token subject and the creation time, unique on `(issuer, subject)`. It SHALL
+NOT store or key on email, name, avatar or phone. The provider subject SHALL
+NOT appear in any API response; the internal UUID is the only user id
+exposed.
+
+#### Scenario: Apple private relay email
+
+- **WHEN** a user signs in with Apple and hides their email
+- **THEN** the account works the same and no email is stored by the API
+
+#### Scenario: Response contents
+
+- **WHEN** any `/me` route responds
+- **THEN** the body contains no email, name, avatar or provider subject
+
+### Requirement: Account favorites
+
+A signed-in user's favorites SHALL be stored by the API as normalized
+`storeId`s only, never as Places content. Favoriting and unfavoriting SHALL be
+idempotent server writes. Store names and other details SHALL be loaded
+through the existing detail endpoint.
+
+#### Scenario: Favorite twice
+
+- **WHEN** a signed-in user favorites the same store twice
+- **THEN** the account holds that `storeId` once
+
+#### Scenario: Unfavorite on another device
+
+- **WHEN** a user unfavorites a store on device A and later opens the app on device B
+- **THEN** device B reloads favorites from the server and does not show that store
+
+### Requirement: Favorite migration on sign-in
+
+On sign-in the app SHALL upload only the favorites saved while anonymous and
+SHALL merge them into the account with an idempotent union. Sign-in SHALL NOT
+remove any favorite from the account or the device. After a successful merge
+the server SHALL be the source of truth; account favorites cached on a device
+SHALL be refreshed from the server on open and on return to foreground and
+SHALL NOT be uploaded again.
+
+#### Scenario: First sign-in with local favorites
+
+- **WHEN** an anonymous user with local favorites A and B signs in to an account that holds B and C
+- **THEN** the account holds A, B and C
+
+#### Scenario: Merge retried after a crash
+
+- **WHEN** the app crashes after uploading A but before confirming the merge, and the merge runs again
+- **THEN** the account holds each favorite once and none is lost
+
+#### Scenario: Stale cache cannot resurrect
+
+- **WHEN** a signed-in device holds a cached account favorite that another device has since removed
+- **THEN** the next refresh drops it and it is never re-uploaded
+
+### Requirement: Sign-out
+
+Sign-out SHALL end the provider session on the device, clear the device's
+cached account favorites and return the app to anonymous use with empty
+local favorites. Server data SHALL be unchanged.
+
+#### Scenario: Sign out
+
+- **WHEN** a signed-in user signs out
+- **THEN** favorites on the device are empty, the app is anonymous, and signing in again restores the account favorites from the server
+
+### Requirement: Account deletion
+
+The app SHALL offer in-app account deletion with a confirmation step, calling
+`DELETE /api/v1/me`. Apple tokens SHALL be revoked by whichever side the
+provider requires; with Firebase the app re-authenticates with Apple and
+revokes before calling the API. The API SHALL revoke the provider's refresh
+tokens, delete the user row with its favorites, then delete the provider
+user. Each step SHALL treat "not
+found" as success so a retry converges. There SHALL be no soft delete. The
+app SHALL report deletion as complete only after the API confirms it, and
+SHALL show a retryable failure when offline or on error. A deletion path
+outside the app SHALL exist for Google Play.
+
+#### Scenario: Delete account
+
+- **WHEN** a signed-in user confirms deletion and the API returns success
+- **THEN** the user row, its favorites and the provider user are gone and the app is anonymous
+
+#### Scenario: Retry after partial failure
+
+- **WHEN** deletion fails after the user row is deleted but before the provider user is deleted, and the user retries
+- **THEN** the retry completes the remaining steps and returns success
+
+#### Scenario: Leftover token after deletion
+
+- **WHEN** an ID token issued before deletion and still within its lifetime calls `POST /me/session`
+- **THEN** the revocation or existence check fails, it returns 401 and no user row is created
+
+#### Scenario: Offline deletion
+
+- **WHEN** the user confirms deletion without network
+- **THEN** the app shows that deletion did not happen and offers a retry
+
+### Requirement: Account export
+
+`GET /api/v1/me/export` SHALL return the signed-in user's internal id,
+creation time and favorite `storeId`s as JSON. Provider credentials are not
+exported.
+
+#### Scenario: Export
+
+- **WHEN** a signed-in user with two favorites requests an export
+- **THEN** the JSON lists both `storeId`s and no email, name or provider subject
+
+### Requirement: Public routes and caching unchanged
+
+Public `/api/v1/stores/*` routes SHALL behave the same with or without an
+`Authorization` header, and an invalid token SHALL grant nothing. Every
+`/api/v1/me` response SHALL send `Cache-Control: no-store`. Rate limiting on
+`/me` routes SHALL key on the user and the remote address. Precise location
+SHALL never be stored in an account, favorite, log or analytics record, and
+recent searches SHALL stay session-only.
+
+#### Scenario: Public route with a bad token
+
+- **WHEN** `GET /api/v1/stores/discover` carries an expired or forged token
+- **THEN** it returns the same result as an anonymous request
+
+#### Scenario: Me route caching
+
+- **WHEN** any `/me` route responds
+- **THEN** the response has `Cache-Control: no-store`
+
+#### Scenario: Recent searches after sign-in
+
+- **WHEN** a signed-in user searches
+- **THEN** the search is kept only in the session's recent searches and is not sent to any `/me` route

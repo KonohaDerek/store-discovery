@@ -1,0 +1,36 @@
+## 1. Decision and docs (#44)
+
+- [x] 1.1 Compare Firebase Authentication, Supabase Auth and Auth0 with linked, dated vendor facts in `design.md`
+- [x] 1.2 Replace "Future accounts" with "Accounts" in `docs/security-privacy.md`
+- [x] 1.3 Record the Authentication decision in `docs/architecture.md`
+- [x] 1.4 Describe `users` and `favorite_stores` in `docs/database.md`
+- [ ] 1.5 Owner confirms the provider before #45 starts
+
+## 2. Persistence (#45)
+
+- [ ] 2.1 Choose the database and hosting region, and record backup retention (at most 30 days)
+- [ ] 2.2 Create `users` and `favorite_stores` with `UNIQUE (auth_issuer, auth_subject)` and `ON DELETE CASCADE`
+- [ ] 2.3 Decide batch merge endpoint versus per-item `PUT`, and how offline edits made while signed in reconcile (tombstones or equivalent)
+- [ ] 2.4 Persist local favorites on the device so anonymous favorites survive restart
+
+## 3. API authentication (auth implementation ticket)
+
+- [ ] 3.1 Configure `JwtBearer` for the chosen provider's issuer, audience and keys; add tests for valid, missing, expired, wrong-audience and wrong-issuer tokens
+- [ ] 3.2 Add `POST /api/v1/me/session` with the revocation and user-exists check; every other `/me` route returns 401 without a user row
+- [ ] 3.3 Add the favorites routes, `GET /api/v1/me/export` and `DELETE /api/v1/me`, all `Cache-Control: no-store`, rate limited per user and address
+- [ ] 3.4 Inject the provider admin credential as a backend-only secret
+- [ ] 3.5 Update `docs/api-spec.md` with the `/me` routes and error codes
+- [ ] 3.6 Keep `/api/v1/stores/*` unchanged with or without a token; add a test with a forged token
+
+## 4. Mobile (auth implementation ticket)
+
+- [ ] 4.1 Add Sign in with Apple and Google in the favorites area, dismissible
+- [ ] 4.2 Merge anonymous favorites on sign-in, refresh account favorites on open and foreground, never re-upload the cache
+- [ ] 4.3 Sign-out clears account favorites on the device
+- [ ] 4.4 Account deletion with confirmation, re-authentication when the provider requires it, and a retryable failure state
+
+## 5. Store and privacy (auth implementation ticket)
+
+- [ ] 5.1 Publish the web account-deletion page required by Google Play
+- [ ] 5.2 Update the privacy policy, App Store privacy labels and Play Data safety form
+- [ ] 5.3 Confirm logs never contain tokens, email, favorite lists or precise coordinates
