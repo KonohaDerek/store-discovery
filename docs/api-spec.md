@@ -42,8 +42,9 @@ A category the adapter does not know is sent unchanged.
 4. Drop duplicates, keeping the first position, then count.
 
 More than 5 IDs, an unknown ID or `other` returns 400
-`INVALID_PREFERRED_CATEGORIES`. Preferred categories never filter results or
-change the provider request.
+`INVALID_PREFERRED_CATEGORIES`. The other query checks run first, so a request
+that also fails them returns `INVALID_DISCOVERY_QUERY`. Preferred categories
+never filter results or change the provider request.
 
 ### Response
 
