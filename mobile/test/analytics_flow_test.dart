@@ -29,6 +29,7 @@ class ScriptedDiscoveryClient extends FixtureDiscoveryClient {
     double? longitude,
     int? radiusMeters,
     bool? openNow,
+    List<String> preferredCategories = const [],
   }) async {
     if (query == emptyQuery) return const DiscoveryResponse(items: []);
     if (query == failingQuery) {
@@ -45,6 +46,7 @@ class ScriptedDiscoveryClient extends FixtureDiscoveryClient {
       longitude: longitude,
       radiusMeters: radiusMeters,
       openNow: openNow,
+      preferredCategories: preferredCategories,
     );
   }
 }

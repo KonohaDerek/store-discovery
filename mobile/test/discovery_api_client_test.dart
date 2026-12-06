@@ -130,10 +130,13 @@ void main() {
     late Uri lastRequest;
     late int status;
     late Map<String, Object?> body;
+    var requests = 0;
 
     setUp(() async {
+      requests = 0;
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((request) {
+        requests++;
         lastRequest = request.uri;
         request.response
           ..statusCode = status
@@ -161,6 +164,67 @@ void main() {
         'area': 'Taipei',
       });
     });
+
+    test('sends preferred categories as one comma-separated value', () async {
+      status = 200;
+      body = {'items': <Object>[], 'nextCursor': null};
+
+      await client().discover(
+        query: 'coffee',
+        area: 'Taipei',
+        preferredCategories: ['food.cafe', 'food.bakery'],
+      );
+
+      expect(lastRequest.queryParametersAll['preferredCategories'], [
+        'food.cafe,food.bakery',
+      ]);
+    });
+
+    test('omits preferred categories when there are none', () async {
+      status = 200;
+      body = {'items': <Object>[], 'nextCursor': null};
+
+      await client().discover(
+        query: 'coffee',
+        area: 'Taipei',
+        preferredCategories: const [],
+      );
+
+      expect(lastRequest.queryParameters, {
+        'intent': 'coffee',
+        'area': 'Taipei',
+      });
+    });
+
+    test(
+      'fails once on invalid preferred categories, without a retry',
+      () async {
+        status = 400;
+        body = {
+          'error': {
+            'code': 'INVALID_PREFERRED_CATEGORIES',
+            'message': 'preferredCategories is invalid.',
+          },
+        };
+
+        await expectLater(
+          client().discover(
+            query: 'coffee',
+            area: 'Taipei',
+            preferredCategories: ['food.cafe'],
+          ),
+          throwsA(
+            isA<DiscoveryApiException>().having(
+              (error) => error.failure,
+              'failure',
+              DiscoveryFailure.unavailable,
+            ),
+          ),
+        );
+        expect(requests, 1);
+        expect(lastRequest.queryParameters['preferredCategories'], 'food.cafe');
+      },
+    );
 
     test('maps an unsupported intent by its error code', () async {
       status = 400;

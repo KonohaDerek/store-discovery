@@ -11,6 +11,7 @@ class DiscoveryApiClient {
 
   /// Sends [query], the search-box text, as the backend `intent`. A null
   /// [openNow] leaves it to the intent; false overrides an open-now phrase.
+  /// [preferredCategories] go as one comma-separated value; none omits it.
   Future<DiscoveryResponse> discover({
     required String query,
     String? category,
@@ -19,6 +20,7 @@ class DiscoveryApiClient {
     double? longitude,
     int? radiusMeters,
     bool? openNow,
+    List<String> preferredCategories = const [],
   }) async {
     final parameters = <String, String>{};
     if (query.isNotEmpty) parameters['intent'] = query;
@@ -34,6 +36,9 @@ class DiscoveryApiClient {
       parameters['radiusMeters'] = radiusMeters.toString();
     }
     if (openNow != null) parameters['openNow'] = '$openNow';
+    if (preferredCategories.isNotEmpty) {
+      parameters['preferredCategories'] = preferredCategories.join(',');
+    }
 
     final uri = baseUri.replace(
       path: '${baseUri.path.replaceFirst(RegExp(r'/$'), '')}/stores/discover',

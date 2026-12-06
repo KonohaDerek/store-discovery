@@ -27,6 +27,7 @@ class FixtureDiscoveryClient extends DiscoveryApiClient {
     double? longitude,
     int? radiusMeters,
     bool? openNow,
+    List<String> preferredCategories = const [],
   }) async {
     searchCalls++;
     lastIntent = query;

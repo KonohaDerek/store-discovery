@@ -1,0 +1,326 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:store_discovery/analytics/analytics.dart';
+import 'package:store_discovery/api/discovery_api_client.dart';
+import 'package:store_discovery/main.dart';
+import 'package:store_discovery/personalization/preference_profile.dart';
+
+import 'analytics_schema_test.dart' show RecordingAnalyticsSink;
+import 'discovery_smoke_test.dart' show FixtureLocationService, reveal;
+
+const cafe = StoreSummary(
+  storeId: 'store-cafe',
+  name: 'North Gate Coffee',
+  categories: ['food.cafe', 'other'],
+  distanceMeters: 350,
+  addressSummary: 'Taipei',
+  openState: 'open',
+);
+
+/// Records what each discover call sent. Each query's applied category comes
+/// from [appliedCategories]; set [hold] to keep the next call pending.
+class PreferenceClient extends DiscoveryApiClient {
+  PreferenceClient({this.appliedCategories = const {}})
+    : super(baseUri: Uri.parse('http://fixture'));
+
+  final Map<String, String> appliedCategories;
+  final sent = <List<String>>[];
+  Completer<void>? hold;
+  List<StoreSummary> items = const [cafe];
+  bool fail = false;
+
+  @override
+  Future<DiscoveryResponse> discover({
+    required String query,
+    String? category,
+    String? area,
+    double? latitude,
+    double? longitude,
+    int? radiusMeters,
+    bool? openNow,
+    List<String> preferredCategories = const [],
+  }) async {
+    sent.add(preferredCategories);
+    if (hold case final hold?) {
+      this.hold = null;
+      await hold.future;
+    }
+    if (fail) {
+      throw const DiscoveryApiException(
+        DiscoveryFailure.unavailable,
+        'Fixture failure.',
+      );
+    }
+    final applied = appliedCategories[query];
+    return DiscoveryResponse(
+      items: items,
+      interpretation: query.isEmpty
+          ? null
+          : DiscoveryInterpretation(
+              parser: 'rules-v1',
+              applied: DiscoveryConstraints(category: applied),
+            ),
+    );
+  }
+}
+
+Future<void> pumpApp(
+  WidgetTester tester,
+  PreferenceClient client, {
+  Analytics? analytics,
+}) => tester.pumpWidget(
+  StoreDiscoveryApp(
+    apiClient: client,
+    locationService: FixtureLocationService(),
+    analytics: analytics,
+    locale: const Locale('en'),
+  ),
+);
+
+Future<void> searchIn(
+  WidgetTester tester,
+  String query, {
+  String area = 'Taipei',
+  String category = '',
+}) async {
+  // Back to the top, where the lazily built form fields exist.
+  await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField).at(0), query);
+  await tester.enterText(find.byType(TextField).at(1), category);
+  await tester.enterText(find.byType(TextField).last, area);
+  await tester.tap(find.text('Search'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  await reveal(tester, finder);
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('sends nothing on a fresh start, then a favorite category', (
+    tester,
+  ) async {
+    final client = PreferenceClient();
+    await pumpApp(tester, client);
+
+    await searchIn(tester, 'coffee');
+    await tapVisible(tester, find.byTooltip('Add to favorites'));
+    await searchIn(tester, 'coffee');
+
+    expect(client.sent, [
+      isEmpty,
+      ['food.cafe'],
+    ]);
+  });
+
+  testWidgets('unfavoriting removes the favorite category', (tester) async {
+    final client = PreferenceClient();
+    await pumpApp(tester, client);
+
+    await searchIn(tester, 'coffee');
+    await tapVisible(tester, find.byTooltip('Add to favorites'));
+    await tapVisible(tester, find.byTooltip('Remove from favorites').first);
+    await searchIn(tester, 'coffee');
+
+    expect(client.sent.last, isEmpty);
+  });
+
+  testWidgets('a recent search adds its applied or exact typed category', (
+    tester,
+  ) async {
+    final client = PreferenceClient(appliedCategories: {'latte': 'food.cafe'});
+    await pumpApp(tester, client);
+
+    await searchIn(tester, 'latte');
+    await searchIn(tester, '', category: 'food.bakery');
+    await searchIn(tester, '', category: 'bakery');
+    await searchIn(tester, 'anything');
+
+    expect(client.sent, [
+      isEmpty,
+      ['food.cafe'],
+      ['food.bakery', 'food.cafe'],
+      ['food.bakery', 'food.cafe'],
+    ]);
+  });
+
+  testWidgets('a successful search with no results still counts', (
+    tester,
+  ) async {
+    final client = PreferenceClient(appliedCategories: {'latte': 'food.cafe'})
+      ..items = const [];
+    await pumpApp(tester, client);
+
+    await searchIn(tester, 'latte');
+    await searchIn(tester, 'anything');
+
+    expect(client.sent.last, ['food.cafe']);
+  });
+
+  testWidgets('a failed search adds nothing', (tester) async {
+    final client = PreferenceClient(appliedCategories: {'latte': 'food.cafe'})
+      ..fail = true;
+    await pumpApp(tester, client);
+
+    await searchIn(tester, 'latte');
+    client.fail = false;
+    await searchIn(tester, 'anything');
+
+    expect(client.sent, [isEmpty, isEmpty]);
+  });
+
+  testWidgets('a precise-location search is not recent and adds nothing', (
+    tester,
+  ) async {
+    final client = PreferenceClient(appliedCategories: {'latte': 'food.cafe'});
+    await pumpApp(tester, client);
+
+    await tester.enterText(find.byType(TextField).first, 'latte');
+    await tester.tap(find.text('Use my location'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+
+    expect(client.sent, [isEmpty, isEmpty]);
+  });
+
+  testWidgets('repeating a recent search replaces its signal', (tester) async {
+    final client = PreferenceClient(
+      appliedCategories: {
+        'bread': 'food.bakery',
+        'beer': 'food.bar',
+        'pub': 'food.bar',
+      },
+    );
+    await pumpApp(tester, client);
+
+    await searchIn(tester, 'bread');
+    await searchIn(tester, 'beer');
+    await searchIn(tester, 'pub');
+    await tapVisible(tester, find.text('bread · Taipei'));
+    await tapVisible(tester, find.text('bread · Taipei'));
+
+    // food.bakery stays at 1 however often it repeats; food.bar has 2.
+    expect(client.sent.last, ['food.bar', 'food.bakery']);
+  });
+
+  testWidgets(
+    'a search pushed out of the five recent searches stops counting',
+    (tester) async {
+      final client = PreferenceClient(
+        appliedCategories: {'bread': 'food.bakery'},
+      );
+      await pumpApp(tester, client);
+
+      await searchIn(tester, 'bread');
+      for (var index = 0; index < 5; index++) {
+        await searchIn(tester, 'query-$index');
+      }
+      await searchIn(tester, 'query-5');
+
+      expect(client.sent[5], ['food.bakery']);
+      expect(client.sent[6], isEmpty);
+    },
+  );
+
+  testWidgets('clearing recent searches keeps favorite categories', (
+    tester,
+  ) async {
+    final client = PreferenceClient(
+      appliedCategories: {'bread': 'food.bakery'},
+    );
+    await pumpApp(tester, client);
+
+    await searchIn(tester, 'bread');
+    await tapVisible(tester, find.byTooltip('Add to favorites'));
+    await tapVisible(tester, find.text('Clear recent searches'));
+    await searchIn(tester, 'anything');
+
+    expect(client.sent.last, ['food.cafe']);
+  });
+
+  testWidgets('a search answered after a clear counts as added after it', (
+    tester,
+  ) async {
+    final client = PreferenceClient(
+      appliedCategories: {'bread': 'food.bakery', 'latte': 'food.cafe'},
+    );
+    await pumpApp(tester, client);
+
+    await searchIn(tester, 'bread');
+    final hold = client.hold = Completer<void>();
+    await tester.enterText(find.byType(TextField).first, 'latte');
+    await tester.tap(find.text('Search'));
+    await tester.pump();
+    await tapVisible(tester, find.text('Clear recent searches'));
+    hold.complete();
+    await tester.pumpAndSettle();
+    await searchIn(tester, 'anything');
+
+    expect(client.sent.last, ['food.cafe']);
+  });
+
+  testWidgets('a response after the page is gone records nothing', (
+    tester,
+  ) async {
+    final client = PreferenceClient(appliedCategories: {'latte': 'food.cafe'});
+    await pumpApp(tester, client);
+
+    final hold = client.hold = Completer<void>();
+    await tester.enterText(find.byType(TextField).first, 'latte');
+    await tester.enterText(find.byType(TextField).last, 'Taipei');
+    await tester.tap(find.text('Search'));
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+    hold.complete();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await pumpApp(tester, client);
+    await searchIn(tester, 'anything');
+    expect(client.sent.last, isEmpty);
+  });
+
+  testWidgets('a fresh app start has no preferences', (tester) async {
+    final client = PreferenceClient(
+      appliedCategories: {'bread': 'food.bakery'},
+    );
+    await pumpApp(tester, client);
+    await searchIn(tester, 'bread');
+    await tapVisible(tester, find.byTooltip('Add to favorites'));
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpApp(tester, client);
+    await searchIn(tester, 'anything');
+
+    expect(client.sent.last, isEmpty);
+  });
+
+  testWidgets('analytics never carries preferences (#113 adds a boolean)', (
+    tester,
+  ) async {
+    final sink = RecordingAnalyticsSink();
+    final client = PreferenceClient(appliedCategories: {'latte': 'food.cafe'});
+    await pumpApp(tester, client, analytics: Analytics(sink));
+
+    await searchIn(tester, 'latte');
+    await tapVisible(tester, find.byTooltip('Add to favorites'));
+    await searchIn(tester, 'latte');
+
+    expect(client.sent.last, ['food.cafe']);
+    for (final event in sink.events) {
+      expect(event.keys, isNot(contains('personalized')));
+      for (final value in event.values) {
+        expect(preferenceCategories, isNot(contains(value)));
+        expect(value, isNot(cafe.storeId));
+      }
+    }
+  });
+}

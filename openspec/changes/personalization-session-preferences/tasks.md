@@ -13,8 +13,8 @@
 
 ## 3. Mobile profile (#111)
 
-- [ ] 3.1 Record favorite and recent-search signals in a session-only in-memory record
-- [ ] 3.2 Derive the top 5 preferred categories and send them on discover requests
+- [x] 3.1 Record favorite and recent-search signals in a session-only in-memory record
+- [x] 3.2 Derive the top 5 preferred categories and send them on discover requests
 
 ## 4. Mobile controls (#112)
 
