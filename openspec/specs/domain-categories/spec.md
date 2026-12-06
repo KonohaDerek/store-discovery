@@ -1,7 +1,8 @@
 # domain-categories Specification
 
 ## Purpose
-TBD - created by archiving change domain-v1-add-food-bar. Update Purpose after archive.
+Keep the documented normalized category list in `docs/domain.md` in step with
+the categories the backend emits.
 ## Requirements
 ### Requirement: Documented v1 categories include every emitted category
 The "Normalized categories — v1" list in `docs/domain.md` SHALL include every
