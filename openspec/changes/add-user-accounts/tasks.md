@@ -17,7 +17,7 @@
 ## 3. API authentication (auth implementation ticket)
 
 - [ ] 3.1 Configure `JwtBearer` for the chosen provider's issuer, audience and keys; add tests for valid, missing, expired, wrong-audience and wrong-issuer tokens
-- [ ] 3.2 Add `POST /api/v1/me/session` with the revocation and user-exists check; every other `/me` route except `DELETE /api/v1/me` returns 401 without a user row
+- [ ] 3.2 Add `POST /api/v1/me/session` with the revocation and user-exists check on every call, including an existing mapping; every other `/me` route except `DELETE /api/v1/me` returns 401 without a user row
 - [ ] 3.3 Add the favorites routes, `GET /api/v1/me/export` and `DELETE /api/v1/me`, all `Cache-Control: no-store`, rate limited per user and address
 - [ ] 3.4 Inject the provider admin credential as a backend-only secret
 - [ ] 3.5 Update `docs/api-spec.md` with the `/me` routes and error codes

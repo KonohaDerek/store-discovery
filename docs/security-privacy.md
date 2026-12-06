@@ -67,9 +67,15 @@ confirmation before #45 (runner-up Supabase Auth).
   only from verified claims. `/api/v1/me` routes return 401 on a missing,
   expired, wrong-issuer or wrong-audience token, and send
   `Cache-Control: no-store`.
-- Only `POST /api/v1/me/session` creates a user, after a revocation and
-  user-exists check, so a token left over from a deleted account cannot
-  recreate it.
+- Only `POST /api/v1/me/session` creates a user. It checks revocation and
+  that the provider user exists on every call, so a token left over from a
+  deleted or revoked account cannot open a session or recreate the account.
+- Revocation is not immediate on other `/me` routes. They accept a revoked
+  but unexpired token until it expires, at most 1 hour with Firebase. This
+  is accepted because those routes hold only favorite `storeId`s; a
+  per-request provider check would add latency and a provider dependency to
+  every call. After account deletion the user row is gone, so those routes
+  return 401 at once.
 - The provider admin credential is a backend-only secret under the rules in
   [Secrets](#secrets). It never ships in the app.
 

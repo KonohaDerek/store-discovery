@@ -81,10 +81,12 @@ never from a body, query or header value. Verification failures SHALL return
 
 ### Requirement: Explicit user creation
 
-Only `POST /api/v1/me/session` SHALL create a user. It SHALL confirm the
-token has not been revoked and the provider user still exists before
-creating, and SHALL return the existing user when `(issuer, subject)` is
-already mapped. Every other `/me` route except `DELETE /api/v1/me` SHALL
+Only `POST /api/v1/me/session` SHALL create a user. On every call,
+including when `(issuer, subject)` is already mapped, it SHALL confirm with
+the provider that the token has not been revoked and the provider user still
+exists, and SHALL return 401 when either check fails. When both pass it SHALL
+return the existing user or create one. Other `/me` routes SHALL NOT call the
+provider, so they accept a revoked token until it expires. Every other `/me` route except `DELETE /api/v1/me` SHALL
 return 401 when no user row exists for a verified token. No route other than
 `POST /me/session` SHALL create one.
 
@@ -97,6 +99,11 @@ return 401 when no user row exists for a verified token. No route other than
 
 - **WHEN** the same `(iss, sub)` calls `POST /me/session` again
 - **THEN** the same user id is returned and no second row is created
+
+#### Scenario: Revoked token with an existing user
+
+- **WHEN** a token whose refresh tokens were revoked, still within its lifetime, calls `POST /me/session` for an already-mapped `(iss, sub)`
+- **THEN** it returns 401
 
 #### Scenario: Other route without a user
 

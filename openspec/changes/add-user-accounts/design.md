@@ -68,9 +68,17 @@ anything here over the three above for an Apple + Google only app).
   cannot key an account. The provider subject never leaves the database.
 - **Only `POST /me/session` creates a user, after `checkRevoked`.** Creating
   on first authenticated request would let an ID token issued before
-  deletion, still valid for up to an hour, recreate the deleted user. Other
-  `/me` routes return 401 when the row is missing, except `DELETE /me`, which
-  finishes the remaining deletion steps so a retry converges.
+  deletion, still valid for up to an hour, recreate the deleted user. The
+  check runs on every session call, including an existing mapping, so a
+  revoked or disabled user cannot open a new session. Other `/me` routes
+  return 401 when the row is missing, except `DELETE /me`, which finishes the
+  remaining deletion steps so a retry converges.
+- **Other `/me` routes do not check revocation.** They accept a revoked but
+  unexpired token until it expires, at most 1 hour with Firebase. The API
+  holds only favorite `storeId`s, so the exposure is reading or editing a
+  favorites list for that hour. Checking every request would add a provider
+  round trip and a provider outage to each favorites call. Deletion removes
+  the user row, so a leftover token gets 401 on those routes at once.
 - **Merge uploads only anonymous favorites, once.** A plain union on every
   sync cannot express a removal made on another device: the stale cache would
   resurrect it. So the union runs once, for favorites saved before sign-in,
