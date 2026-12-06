@@ -17,6 +17,21 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    # The database tests run against this container and fail without it.
+    # Dependabot updates only `uses:` references in workflows, so bump this
+    # digest by hand together with the postgres image in docker-compose.yml.
+    services:
+      postgres:
+        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -30,6 +45,8 @@ jobs:
         run: >
           dotnet build StoreDiscovery.sln --configuration Release --no-restore
       - name: Test
+        env:
+          ConnectionStrings__StoreDiscoveryTests: Host=localhost;Username=postgres
         run: >
           dotnet test StoreDiscovery.sln --configuration Release --no-build
           --verbosity normal
@@ -196,7 +213,7 @@ jobs:
       # The image runs as vscode (uid 1000), and the runner's checkout belongs
       # to another uid, so dotnet run could not write backend/ bin and obj.
       - name: Smoke-test API health endpoints
-        run: docker compose run --rm --user root workspace ./scripts/api-smoke.sh
+        run: docker compose run --rm --no-deps --user root workspace ./scripts/api-smoke.sh
 
   performance:
     name: Backend load test

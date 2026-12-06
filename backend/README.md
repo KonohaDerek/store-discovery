@@ -33,6 +33,24 @@ health endpoints. `/health/live` runs only checks tagged `live`, while
 `/health/ready` runs every registered check, so a failing dependency check marks
 the API unready without failing liveness.
 
+## Database
+
+The API starts and serves with no database. Accounts use PostgreSQL 17 through
+Npgsql, with the schema in numbered scripts under
+`src/StoreDiscovery.Api/Migrations/`, applied by DbUp. Apply them before a
+deploy, never on startup:
+
+```bash
+ConnectionStrings__StoreDiscovery="Host=...;Username=...;Password=..." \
+  dotnet StoreDiscovery.Api.dll migrate
+```
+
+The verb exits nonzero on any failure, a missing connection string included,
+and holds a Postgres advisory lock so concurrent runs apply each script once.
+The database tests need `ConnectionStrings__StoreDiscoveryTests`; the
+DevContainer and the backend CI job point it at their postgres service, and
+the tests fail without it.
+
 Endpoints:
 
 - `GET /health/live`

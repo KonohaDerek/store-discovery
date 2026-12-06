@@ -11,8 +11,8 @@ deletion before any code is written.
 ## What Changes
 
 - Optional sign-in with Apple and Google through a hosted auth service.
-  Recommended: Firebase Authentication; runner-up: Supabase Auth. The pick is
-  **recommended, pending owner confirmation before #45**.
+  Recommended: Firebase Authentication; runner-up: Supabase Auth. The pick was
+  **confirmed by the owner on 2026-12-06**.
 - Anonymous use stays the default and keeps working: discovery, detail,
   sharing, deep links and local favorites need no sign-in. There are no
   server-side anonymous accounts.

@@ -57,8 +57,8 @@
 ## Accounts
 Accounts are optional and decided in #44; the spec is the OpenSpec change
 [`add-user-accounts`](../openspec/changes/add-user-accounts/). The hosted
-provider is Firebase Authentication, recommended and pending owner
-confirmation before #45 (runner-up Supabase Auth).
+provider is Firebase Authentication, confirmed by the owner on 2026-12-06
+(runner-up Supabase Auth).
 
 - Anonymous use stays the default. Discovery, detail, sharing, deep links and
   local favorites never require sign-in. No server-side anonymous accounts.
@@ -85,8 +85,8 @@ confirmation before #45 (runner-up Supabase Auth).
 
 | Data | Purpose | Held by | Region | Retention |
 |---|---|---|---|---|
-| Internal user id, token issuer and subject, created time | Map a sign-in to favorites | Store Discovery API database | Chosen in #45 | Until account deletion; after a partial deletion, until the next daily reconciliation run; backups at most 30 days |
-| Favorite `storeId`s | Sync favorites across devices | Store Discovery API database | Chosen in #45 | Until unfavorite or account deletion; backups at most 30 days |
+| Internal user id, token issuer and subject, created time | Map a sign-in to favorites | Store Discovery API database | Cloud SQL `asia-east1` (recommended, #24 creates it) | Until account deletion; after a partial deletion, until the next daily reconciliation run; backups 8 days |
+| Favorite `storeId`s | Sync favorites across devices | Store Discovery API database | Cloud SQL `asia-east1` (recommended, #24 creates it) | Until unfavorite or account deletion; backups 8 days |
 | Apple/Google identity (email, name, provider UID) | Sign-in | Auth provider | Firebase: United States; Supabase: chosen project region | Firebase: removed from live and backup systems within 180 days after deletion starts; logged IP addresses kept a few weeks ([Firebase privacy](https://firebase.google.com/support/privacy)). Supabase: not documented for deleted users; Pro keeps 7 days of daily backups ([backups](https://supabase.com/docs/guides/platform/backups)) |
 
 - The API never stores email, name, avatar or phone, and never keys on email
@@ -94,7 +94,9 @@ confirmation before #45 (runner-up Supabase Auth).
 - A successful account deletion removes the API database rows at once. If
   it stops after the provider user is deleted, the row and its favorites
   stay until a retry or the next daily reconciliation run, or until a person
-  clears them when that run aborts at its safety bound. Deletion is not
+  clears them when that run aborts at its safety bound. A person also clears
+  a lone orphan: on a database with one user row the job aborts rather than
+  delete every row. Deletion is not
   immediate at the provider: Firebase may hold the deleted identity in backups for up to 180
   days. The privacy policy must state this period.
 - Firebase processes auth data in the United States. For a user in Taiwan

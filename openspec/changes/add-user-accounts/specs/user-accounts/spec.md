@@ -50,7 +50,13 @@ provider itself links a second provider because both are trusted for the
 email (with Firebase, Apple and Google for an `@gmail.com` address), the app
 SHALL treat the result as the same account. A user whose Apple
 sign-in hides the email and who also signs in with Google SHALL get two
-separate accounts; this is a known limitation.
+separate accounts; this is a known limitation. A second known limitation,
+pending confirmation on the real provider project (task 3.7): a user who
+first signs in with Google using an address for which Google is not trusted
+(a non-Gmail or Workspace address) and then with Apple using the same email
+SHALL be treated as one account, but the provider unlinks Google from it, so
+a later Google sign-in raises `account-exists-with-different-credential` and
+the app SHALL ask the user to sign in with Apple.
 
 #### Scenario: Same email, other provider
 
@@ -66,6 +72,11 @@ separate accounts; this is a known limitation.
 
 - **WHEN** a user signs in with Apple hiding the email on one device and with Google on another
 - **THEN** each sign-in is a separate account with its own favorites
+
+#### Scenario: Workspace Google, then Apple, then Google again
+
+- **WHEN** a user who first signed in with Google using a non-Gmail address signs in with Apple sharing that address, and later signs in with Google again
+- **THEN** the Apple sign-in returns the same account, the later Google sign-in raises `account-exists-with-different-credential`, and the app tells the user to sign in with Apple
 
 ### Requirement: Token verification
 
@@ -198,6 +209,16 @@ the server SHALL be the source of truth; account favorites cached on a device
 SHALL be refreshed from the server on open and on return to foreground and
 SHALL NOT be uploaded again.
 
+A merge request SHALL carry a UUID merge key and 1 to 500 `storeId`s, each 1
+to 512 characters of valid Unicode with no whitespace or control characters; otherwise the
+API SHALL return 400 `INVALID_FAVORITES_MERGE` and apply nothing, never
+truncating the batch. The API SHALL NOT look a merged `storeId` up in the
+place provider. The API SHALL record each applied key with a hash of its
+sorted, de-duplicated `storeId`s. A request whose key is recorded with the
+same hash SHALL return the stored result; a request whose key is recorded
+with a different hash SHALL return 409 `MERGE_KEY_REUSED` and apply nothing.
+Keys SHALL be scoped per user and kept until account deletion.
+
 #### Scenario: First sign-in with local favorites
 
 - **WHEN** an anonymous user with local favorites A and B signs in to an account that holds B and C
@@ -217,6 +238,50 @@ SHALL NOT be uploaded again.
 
 - **WHEN** a signed-in device holds a cached account favorite that another device has since removed
 - **THEN** the next refresh drops it and it is never re-uploaded
+
+#### Scenario: Key reused with a different batch
+
+- **WHEN** a merge with key K has been applied for A and B, and a request with key K arrives for A and C
+- **THEN** the API returns 409 `MERGE_KEY_REUSED`, the account is unchanged, and the app builds a new batch with a new key from its current anonymous favorites
+
+#### Scenario: Invalid merge batch
+
+- **WHEN** a merge request carries 501 `storeId`s, or a `storeId` that is empty, longer than 512 characters or contains whitespace
+- **THEN** the API returns 400 `INVALID_FAVORITES_MERGE` and the account is unchanged
+
+### Requirement: Offline edits while signed in
+
+The app SHALL record each favorite and unfavorite made while signed in as an
+add or remove intent in an outbox kept on the device for that user only, in
+which the last intent per `storeId` replaces earlier ones. When online it
+SHALL replay the intents in order as idempotent `PUT` or `DELETE` favorite
+requests and remove each after the server accepts it. For each `storeId` the
+last write to reach the server SHALL win; no device clock SHALL decide a
+conflict. The app SHALL show the account favorites with unsent intents
+applied, and a refresh SHALL NOT drop an unsent intent. After the one-time
+merge the app SHALL NOT upload its favorites as a set. On sign-out the app
+SHALL attempt one replay, then discard the outbox, and SHALL NOT apply it to
+another account.
+
+#### Scenario: Unfavorite offline
+
+- **WHEN** a signed-in user unfavorites store A without network and the app later comes online
+- **THEN** the app sends `DELETE` for A, the account no longer holds A, and the intent leaves the outbox
+
+#### Scenario: Last write to reach the server wins
+
+- **WHEN** device A unfavorites store S offline, device B then favorites S online, and device A comes online afterwards
+- **THEN** device A's `DELETE` reaches the server last and the account does not hold S
+
+#### Scenario: Replay after a crash
+
+- **WHEN** the app crashes after the server applied an intent but before the intent left the outbox, and replays it after restart
+- **THEN** the account holds the same favorites as after the first application
+
+#### Scenario: Sign-out with unsent intents
+
+- **WHEN** a signed-in user with unsent intents signs out without network, then signs in to another account
+- **THEN** the intents are discarded and none is sent to the other account
 
 ### Requirement: Sign-out
 
