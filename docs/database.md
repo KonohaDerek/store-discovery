@@ -36,8 +36,23 @@ favorite_stores
 Only the `storeId` is stored; names and details come from the detail
 endpoint. Deleting a user deletes their favorites. No soft delete.
 
+### favorite_merges
+
+```text
+favorite_merges
+  user_id     uuid  FK users(id) ON DELETE CASCADE
+  merge_key   uuid  sent by the app, one per anonymous-favorites batch
+  result      response body of the first application
+  applied_at  timestamptz
+  PRIMARY KEY (user_id, merge_key)
+```
+
+A retried merge whose key is already here returns the first result without
+applying the batch again, so a lost response cannot bring back a favorite
+another device removed. Kept until account deletion.
+
 Deferred to #45: database choice and region, backup retention (at most 30
-days), batch versus per-item merge writes, offline-edit reconciliation, and
+days), the merge endpoint shape, offline-edit reconciliation, and
 handling a favorited Place ID that Google retires (detail returns
 `STORE_NOT_FOUND`).
 

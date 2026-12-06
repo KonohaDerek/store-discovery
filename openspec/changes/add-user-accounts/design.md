@@ -76,6 +76,12 @@ anything here over the three above for an Apple + Google only app).
   resurrect it. So the union runs once, for favorites saved before sign-in,
   and the server is the source of truth afterwards. Offline edits while
   signed in (tombstones) are #45's to design.
+- **Each merge batch carries an idempotency key.** Set insertion alone stops
+  duplicates, not resurrection: if the merge commits but its response is
+  lost, and another device removes a merged favorite before the retry, a
+  plain re-union would add it back. The app sends one key per batch and
+  reuses it on retry; the server stores applied keys per user (deleted with
+  the user) and answers a known key with the first result.
 - **Deletion order: revoke, delete row, delete provider user.** Each step
   treats "not found" as success, so a retry converges. With Firebase, Apple
   token revocation needs a fresh Apple authorization code, so the app

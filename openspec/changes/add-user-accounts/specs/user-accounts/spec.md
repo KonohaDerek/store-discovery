@@ -141,7 +141,12 @@ through the existing detail endpoint.
 ### Requirement: Favorite migration on sign-in
 
 On sign-in the app SHALL upload only the favorites saved while anonymous and
-SHALL merge them into the account with an idempotent union. Sign-in SHALL NOT
+SHALL merge them into the account with an idempotent union. The app SHALL
+generate one merge key per anonymous-favorites batch, send it with the
+upload and reuse it on every retry of that batch. The server SHALL record the
+keys it has applied per user, and a request whose key is already recorded
+SHALL return the stored result of the first application without applying the
+batch again. Sign-in SHALL NOT
 remove any favorite from the account or the device. After a successful merge
 the server SHALL be the source of truth; account favorites cached on a device
 SHALL be refreshed from the server on open and on return to foreground and
@@ -156,6 +161,11 @@ SHALL NOT be uploaded again.
 
 - **WHEN** the app crashes after uploading A but before confirming the merge, and the merge runs again
 - **THEN** the account holds each favorite once and none is lost
+
+#### Scenario: Merge retried after a lost response
+
+- **WHEN** a merge with key K is applied but its response is lost, another device then removes favorite A, and the first device retries with key K
+- **THEN** the server returns the stored result without applying the batch again and the account still does not hold A
 
 #### Scenario: Stale cache cannot resurrect
 

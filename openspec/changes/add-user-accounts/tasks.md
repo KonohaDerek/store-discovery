@@ -9,8 +9,8 @@
 ## 2. Persistence (#45)
 
 - [ ] 2.1 Choose the database and hosting region, and record backup retention (at most 30 days)
-- [ ] 2.2 Create `users` and `favorite_stores` with `UNIQUE (auth_issuer, auth_subject)` and `ON DELETE CASCADE`
-- [ ] 2.3 Decide batch merge endpoint versus per-item `PUT`, and how offline edits made while signed in reconcile (tombstones or equivalent)
+- [ ] 2.2 Create `users`, `favorite_stores` and `favorite_merges` with `UNIQUE (auth_issuer, auth_subject)` and `ON DELETE CASCADE`
+- [ ] 2.3 Define the merge endpoint with its idempotency key, and own every remaining retried-merge case and how offline edits made while signed in reconcile (tombstones or equivalent)
 - [ ] 2.4 Persist local favorites on the device so anonymous favorites survive restart
 - [ ] 2.5 Decide how a favorite whose Place ID returns `STORE_NOT_FOUND` is shown, refreshed or removed
 
@@ -26,7 +26,7 @@
 ## 4. Mobile (auth implementation ticket)
 
 - [ ] 4.1 Add Sign in with Apple and Google in the favorites area, dismissible
-- [ ] 4.2 Merge anonymous favorites on sign-in, refresh account favorites on open and foreground, never re-upload the cache
+- [ ] 4.2 Merge anonymous favorites on sign-in with one idempotency key per batch reused on retry, refresh account favorites on open and foreground, never re-upload the cache
 - [ ] 4.3 Sign-out clears account favorites on the device and keeps anonymous favorites whose merge is unconfirmed
 - [ ] 4.4 Account deletion with confirmation, re-authentication when the provider requires it, and a retryable failure state
 - [ ] 4.5 Choose the Apple token revocation path for Apple-signed-in users deleting from Android
