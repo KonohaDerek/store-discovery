@@ -54,5 +54,52 @@
   until an explicit allowlist policy is defined.
 - Provider credentials remain backend-only and are never part of mobile config.
 
-## Future accounts
-Before accounts are introduced, define deletion/export, retention, authentication lifecycle and migration of anonymous local data.
+## Accounts
+Accounts are optional and decided in #44; the spec is the OpenSpec change
+[`add-user-accounts`](../openspec/changes/add-user-accounts/). The hosted
+provider is Firebase Authentication, recommended and pending owner
+confirmation before #45 (runner-up Supabase Auth).
+
+- Anonymous use stays the default. Discovery, detail, sharing, deep links and
+  local favorites never require sign-in. No server-side anonymous accounts.
+- Sign-in is Apple and Google only. No email/password.
+- The API verifies the provider ID token with `JwtBearer` and takes the user
+  only from verified claims. `/api/v1/me` routes return 401 on a missing,
+  expired, wrong-issuer or wrong-audience token, and send
+  `Cache-Control: no-store`.
+- Only `POST /api/v1/me/session` creates a user, after a revocation and
+  user-exists check, so a token left over from a deleted account cannot
+  recreate it.
+- The provider admin credential is a backend-only secret under the rules in
+  [Secrets](#secrets). It never ships in the app.
+
+| Data | Purpose | Held by | Region | Retention |
+|---|---|---|---|---|
+| Internal user id, token issuer and subject, created time | Map a sign-in to favorites | Store Discovery API database | Chosen in #45 | Until account deletion; backups at most 30 days |
+| Favorite `storeId`s | Sync favorites across devices | Store Discovery API database | Chosen in #45 | Until unfavorite or account deletion |
+| Apple/Google identity (email, name, provider UID) | Sign-in | Auth provider | Firebase: United States; Supabase: chosen project region | Until account deletion |
+
+- The API never stores email, name, avatar or phone, and never keys on email
+  (Apple's hidden email is a relay address given only on first consent).
+- Firebase processes auth data in the United States. For a user in Taiwan
+  that is a cross-border transfer; the privacy policy must say so. See the
+  residency trade-off in the OpenSpec design.
+- Recent searches stay session-only and are never synced. Precise location
+  never enters an account, favorite, log or analytics record.
+- Logs may contain the internal user id. They never contain tokens, email,
+  favorite lists or precise coordinates.
+
+### Account deletion and export
+- In-app "Delete account" with confirmation revokes the Sign in with Apple
+  token (with Firebase the app re-authenticates with Apple to do this), then
+  calls `DELETE /api/v1/me`, which revokes provider refresh tokens, deletes
+  the user row and its favorites, then deletes the provider user. Each step treats "not found"
+  as success, so a retry converges. No soft delete.
+- The app reports deletion only after the API confirms it, and shows a
+  retryable failure when offline.
+- Google Play requires a deletion path outside the app: a web page with a
+  contact method, delivered with the auth implementation.
+- `GET /api/v1/me/export` returns the user's internal id, creation time and
+  favorite `storeId`s as JSON.
+- Before release: privacy policy, App Store privacy labels and Play Data
+  safety must list the data above.
