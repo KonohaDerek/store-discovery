@@ -105,6 +105,7 @@ stores.MapGet(
         [AsParameters] DiscoveryQuery query,
         IStoreProvider provider,
         IDiscoveryIntentParser intentParser,
+        IPreferenceRanker preferenceRanker,
         HttpContext context,
         ILogger<Program> logger,
         CancellationToken cancellationToken) =>
@@ -118,6 +119,19 @@ stores.MapGet(
                 validationError,
                 CorrelationId(context))));
         }
+
+        // Only the parsed IDs travel on; the values are never logged.
+        var preferredCategories = PreferredCategories.Parse(query.PreferredCategories);
+        if (preferredCategories is null)
+        {
+            CountDiscovery("invalid");
+            return Results.BadRequest(new ApiErrorResponse(new ApiError(
+                "INVALID_PREFERRED_CATEGORIES",
+                $"preferredCategories must hold at most {PreferredCategories.MaxCount} v1 category IDs.",
+                CorrelationId(context))));
+        }
+
+        query.PreferredCategories = preferredCategories;
 
         IntentInterpretation? interpretation = null;
         if (!string.IsNullOrWhiteSpace(query.Intent))
@@ -138,8 +152,14 @@ stores.MapGet(
         {
             var items = await provider.DiscoverAsync(query, cancellationToken);
             CountDiscovery(items.Count == 0 ? "empty" : "results");
+            var ranked = DiscoveryRanking.Rank(items, query);
+            if (query.PreferredCategories is { Length: > 0 } preferred)
+            {
+                ranked = preferenceRanker.Rank(ranked, preferred);
+            }
+
             return Results.Ok(new DiscoveryResponse(
-                DiscoveryRanking.Rank(items, query),
+                ranked,
                 null,
                 interpretation,
                 DiscoveryRanking.Current));
