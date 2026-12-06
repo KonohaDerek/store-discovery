@@ -24,7 +24,7 @@ recomputation from current favorites. Each signal holds:
 | --- | --- |
 | Favorite a store | One signal from that `storeId`: +2 for each distinct v1 category of the store, each counted once. Other categories add nothing. |
 | Unfavorite a store | That store's signal is removed. |
-| Search completes | +1 for `interpretation.applied.category` when it is a v1 ID. Without an applied category, +1 for the typed category only when it is exactly a v1 ID. Otherwise nothing. |
+| A search is added to recent searches | +1 for `interpretation.applied.category` when it is a v1 ID. Without an applied category, +1 for the typed category only when it is exactly a v1 ID. Otherwise nothing. |
 | Clear recent searches | Every recent-search signal is removed. |
 | Clear preferences | The record is emptied. Favorites and recent searches are not deleted. |
 
