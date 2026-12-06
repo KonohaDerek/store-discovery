@@ -14,6 +14,8 @@ public sealed class DiscoveryMetricsTests
     [InlineData("q=coffee&area=Taipei", "results")]
     [InlineData("q=bookstore&area=Taipei", "empty")]
     [InlineData("area=Taipei", "invalid")]
+    [InlineData("q=coffee&area=Taipei&preferredCategories=food.cafe,food.bar", "results")]
+    [InlineData("q=coffee&area=Taipei&preferredCategories=other", "invalid")]
     [InlineData("intent=%E9%81%A9%E5%90%88%E5%B8%B6%E5%B0%8F%E5%AD%A9&area=Taipei", "invalid")]
     public async Task Each_discover_request_is_counted_once_by_outcome(string query, string outcome)
     {
