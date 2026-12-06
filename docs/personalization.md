@@ -39,10 +39,10 @@ device as a preference.
 ### Known limit
 
 After #116 the Google adapter maps result types back to v1 only for
-categories with a Google nearby type: `food.cafe`, `food.restaurant`,
-`food.bakery`, `health.pharmacy` and `retail.supermarket` (plus `food.bar`
-once #87 adds it to the v1 list). Result types for the other nine categories
-come back unchanged, so favorites from Google rarely carry them. Recent
+the six categories with a Google nearby type: `food.cafe`,
+`food.restaurant`, `food.bar`, `food.bakery`, `health.pharmacy` and
+`retail.supermarket`. Result types for the other nine categories come back
+unchanged, so favorites from Google rarely carry them. Recent
 searches still do.
 
 ## Data flow
