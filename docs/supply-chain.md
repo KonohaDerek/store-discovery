@@ -40,7 +40,9 @@ The `backend` and `mobile` CI jobs run it and upload the result as the
 `dependency-inventory-nuget` and `dependency-inventory-pub` artifacts.
 
 `supply-chain/license-policy.json` is the policy. `allowed` lists MIT,
-Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC and Zlib. Any other license,
+Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib and PostgreSQL. PostgreSQL
+is the license of Npgsql, the .NET driver for the account database. It is
+OSI-approved and permissive, like MIT and BSD: keep the notice, no warranty. Any other license,
 `UNKNOWN` included, needs an entry in `exceptions` with the ecosystem, name,
 license, a reason and an `expires` date. An expired exception fails the check
 again, so each one is reviewed when it expires: renew it with a fresh reason,
